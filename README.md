@@ -75,3 +75,24 @@ Test accounts: `mohamed`, `mona`, `mahmoud`, `yasmin`, `karim` `@example.com`, p
 - Passwords are stored as argon2 hashes; tokens are signed and expire after 30 minutes.
 
 `401` no or bad token · `403` wrong role · `404` not found, or not yours · `409` already taken or decided · `422` invalid body · `503` model down
+
+## Code layout
+
+```text
+routers/       HTTP only: read the request, pick the status code
+   |
+services/      the work: log in, run the agent, carry out a decision
+   |
+repositories/  the data: users, conversations, approvals
+```
+
+A service never knows it was called over HTTP, and never sees how the data is stored. The agent itself is in `agent.py`, its tools and rules in `tools.py`.
+
+## Tests
+
+```bash
+python test_tools.py   # the tools and their rules, called directly
+python test_api.py     # real requests to every endpoint, with a fake model
+```
+
+Neither calls a model or needs an API key; copying `.env.example` to `.env` is enough.
