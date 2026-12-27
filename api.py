@@ -5,296 +5,35 @@ Docs: http://localhost:8000/docs
 """
 
 import re
-import sqlite3
-import uuid
-from dataclasses import dataclass, field
-from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, EmailStr, Field, field_validator
 
 import agent  # importing it also loads .env (model, base URL, key)
 import auth
 import tools
-from db import get_connection
+from dependencies import get_current_user, require_customer, require_supervisor
 from providers import MODEL_ERRORS, make_client
+from repositories.approvals import approvals
+from repositories.conversations import conversations
+from repositories.users import AlreadyRegistered, User, users
+from schemas import (
+    ApprovalOut,
+    ConversationCreated,
+    ConversationHistory,
+    DecisionIn,
+    HistoryMessage,
+    LoginIn,
+    MessageIn,
+    MessageReply,
+    RegisterIn,
+    TokenOut,
+    UserOut,
+)
 
 app = FastAPI(title="Customer Support Agent API")
 
-# One connection to the model for the whole app, like the repositories below.
+# One connection to the model for the whole app, like the repositories.
 model_client = make_client()  # Claude, Ollama or Gemini, from .env
-
-
-# --- Storage ---------------------------------------------------------------------
-
-@dataclass
-class Conversation:
-    id: str
-    customer_id: int  # its owner, taken from the login token when it is created
-    messages: list = field(default_factory=list)  # in the agent's format, sent to the model
-
-
-class ConversationRepository:
-    """Keeps conversations in memory, so they are lost when the server restarts.
-
-    The endpoints only talk to this class, so Block 3 can store conversations in
-    Postgres by changing this class alone.
-    """
-
-    def __init__(self):
-        self._conversations = {}
-
-    def create(self, customer_id):
-        conversation = Conversation(id=f"conv_{uuid.uuid4().hex[:12]}", customer_id=customer_id)
-        self._conversations[conversation.id] = conversation
-        return conversation
-
-    def get(self, conversation_id):
-        """Return the conversation, or None if there is no conversation with this id."""
-        return self._conversations.get(conversation_id)
-
-
-@dataclass
-class Approval:
-    """A refund over the limit, waiting for a supervisor."""
-    id: str
-    conversation_id: str
-    customer_id: int
-    order_id: int
-    amount: int
-    status: Literal["pending", "approved", "rejected"] = "pending"
-
-
-class ApprovalRepository:
-    """Keeps approval requests in memory, apart from conversations, so a supervisor
-    screen can later list every pending request across all conversations."""
-
-    def __init__(self):
-        self._approvals = {}
-
-    def create(self, conversation_id, customer_id, order_id, amount):
-        approval = Approval(id=f"ap_{uuid.uuid4().hex[:12]}", conversation_id=conversation_id,
-                            customer_id=customer_id, order_id=order_id, amount=amount)
-        self._approvals[approval.id] = approval
-        return approval
-
-    def get(self, approval_id):
-        """Return the approval, or None if there is no approval with this id."""
-        return self._approvals.get(approval_id)
-
-    def delete(self, approval_id):
-        self._approvals.pop(approval_id, None)
-
-
-@dataclass
-class User:
-    """Someone who can log in: a store customer, or the supervisor (customer_id None)."""
-    id: int
-    email: str
-    password_hash: str
-    role: Literal["customer", "supervisor"]
-    customer_id: int | None
-
-
-class AlreadyRegistered(Exception):
-    """The email or phone already belongs to an account. args[0] says which."""
-
-
-class UserRepository:
-    """Reads accounts from the users table in store.db (built by db.py).
-
-    Like the other repositories, the endpoints only talk to this class, so Block 3 can
-    move users to Postgres by changing this class alone.
-    """
-
-    def get_by_email(self, email):
-        """Return the user, or None if no account has this email (any letter case)."""
-        connection = get_connection()
-        row = connection.execute(
-            "SELECT id, email, password_hash, role, customer_id FROM users WHERE email = ?",
-            (email.strip(),),  # the column is COLLATE NOCASE, so case doesn't matter
-        ).fetchone()
-        connection.close()
-        return User(**row) if row else None
-
-    def create_customer(self, name, phone, email, password_hash):
-        """Register someone new: a store customer AND their login, in ONE transaction.
-
-        Both rows are written, or neither is. Without the transaction, a taken email
-        would fail on the second insert and leave a customer with no account, holding
-        on to that phone number forever.
-        Raises AlreadyRegistered("email" or "phone") if either is taken.
-        """
-        connection = get_connection()
-        try:
-            with connection:  # BEGIN ... COMMIT, or ROLLBACK if anything inside raises
-                customer_id = connection.execute(
-                    "INSERT INTO customers (name, phone) VALUES (?, ?)", (name, phone),
-                ).lastrowid
-                user_id = connection.execute(
-                    "INSERT INTO users (email, password_hash, role, customer_id)"
-                    " VALUES (?, ?, 'customer', ?)",
-                    (email, password_hash, customer_id),
-                ).lastrowid
-        except sqlite3.IntegrityError as error:  # a UNIQUE rule in the table said no
-            taken = "phone" if "customers.phone" in str(error) else "email"
-            raise AlreadyRegistered(taken) from error
-        finally:
-            connection.close()
-        return User(id=user_id, email=email, password_hash=password_hash,
-                    role="customer", customer_id=customer_id)
-
-    def get(self, user_id):
-        """Return the user with this id, or None (the token holds the id, not the email)."""
-        connection = get_connection()
-        row = connection.execute(
-            "SELECT id, email, password_hash, role, customer_id FROM users WHERE id = ?",
-            (user_id,),
-        ).fetchone()
-        connection.close()
-        return User(**row) if row else None
-
-
-# One of each for the whole app: every request must see the same data.
-conversations = ConversationRepository()
-approvals = ApprovalRepository()
-users = UserRepository()
-
-
-# --- Who is calling ----------------------------------------------------------------
-
-# Reads "Authorization: Bearer <token>" from the request. It is also what makes Swagger
-# show the Authorize button and a lock on every endpoint that uses get_current_user.
-# auto_error=False: when the header is missing we answer 401 ourselves, like every other
-# token problem, instead of FastAPI's own error.
-bearer_scheme = HTTPBearer(auto_error=False)
-
-NOT_AUTHENTICATED = "Not authenticated"
-
-
-def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)):
-    """Runs before every protected endpoint: token -> user, or 401.
-
-    An endpoint asks for it with `user: User = Depends(get_current_user)`.
-    """
-    def unauthorized():
-        return HTTPException(status.HTTP_401_UNAUTHORIZED, NOT_AUTHENTICATED,
-                             headers={"WWW-Authenticate": "Bearer"})
-
-    if credentials is None:                                   # no Authorization header
-        raise unauthorized()
-    try:
-        claims = auth.decode_access_token(credentials.credentials)
-    except auth.InvalidToken:                                 # edited, expired, forged, junk
-        raise unauthorized()
-    # The token is valid for 30 minutes, but the account may be gone by then
-    # (store.db rebuilt, account closed), so load it fresh from the table.
-    user = users.get(claims["user_id"])
-    if user is None:
-        raise unauthorized()
-    return user
-
-
-def require_supervisor(user: User = Depends(get_current_user)):
-    """For supervisor-only endpoints. Runs get_current_user first, so:
-    no or bad token -> 401 (who are you?); a customer -> 403 (we know you, but no)."""
-    if user.role != "supervisor":
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only a supervisor can do this")
-    return user
-
-
-def require_customer(user: User = Depends(get_current_user)):
-    """For endpoints where a customer talks to the agent. The supervisor has no store
-    orders (customer_id is None), so it gets 403 here."""
-    if user.role != "customer":
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only a customer can do this")
-    return user
-
-
-# --- Request and response models -------------------------------------------------
-
-class LoginIn(BaseModel):
-    email: EmailStr
-    password: str = Field(min_length=1)
-
-
-class RegisterIn(BaseModel):
-    # No role here: every account made by register is a customer. A "role" sent
-    # anyway is dropped, like any unknown field.
-    name: str = Field(min_length=1, max_length=100)
-    phone: str
-    email: EmailStr
-    # Max length: argon2 has no limit, but hashing a huge password on purpose would
-    # keep the server busy.
-    password: str = Field(min_length=8, max_length=128)
-
-    @field_validator("name")
-    @classmethod
-    def name_not_blank(cls, value):
-        value = value.strip()
-        if not value:
-            raise ValueError("name can't be blank")
-        return value
-
-    @field_validator("phone")
-    @classmethod
-    def egyptian_mobile(cls, value):
-        """Store it the way the tools look it up: '+20 100 111 2233' -> '01001112233'."""
-        phone = tools.normalize_phone(value)
-        if not re.fullmatch(r"01\d{9}", phone):
-            raise ValueError("must be an Egyptian mobile number, like 01001112233")
-        return phone
-
-
-class TokenOut(BaseModel):
-    access_token: str
-    token_type: Literal["bearer"] = "bearer"  # send it as "Authorization: Bearer <token>"
-
-
-class UserOut(BaseModel):
-    """What the API may show about an account. No password_hash, ever."""
-    id: int
-    email: str
-    role: Literal["customer", "supervisor"]
-    customer_id: int | None  # None for the supervisor
-
-
-class ConversationCreated(BaseModel):
-    id: str
-
-
-class MessageIn(BaseModel):
-    # No customer_id: who is writing comes from the login token and the conversation.
-    # A customer_id sent anyway is ignored (Pydantic drops unknown fields).
-    text: str = Field(min_length=1)
-
-
-class ApprovalOut(BaseModel):
-    id: str
-    action: Literal["refund"] = "refund"
-    order_id: int
-    amount: int
-
-
-class MessageReply(BaseModel):
-    status: Literal["done", "failed", "pending_approval"]
-    reply: str
-    approval: ApprovalOut | None = None  # only when status is "pending_approval"
-
-
-class DecisionIn(BaseModel):
-    decision: Literal["approve", "reject"]
-
-
-class HistoryMessage(BaseModel):
-    role: Literal["customer", "agent"]
-    text: str
-
-
-class ConversationHistory(BaseModel):
-    conversation_id: str
-    messages: list[HistoryMessage]
 
 
 # --- Internal messages and what the customer saw ---------------------------------------
