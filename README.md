@@ -50,6 +50,7 @@ A FastAPI server with login. Run `python -m uvicorn api:app` and open `/docs`.
 | `POST /api/v1/conversations` | customer | Start a conversation |
 | `POST /api/v1/conversations/{id}/messages` | its owner | Talk to the agent |
 | `GET /api/v1/conversations/{id}/messages` | owner, supervisor | Read the history |
+| `GET /api/v1/approvals?status=pending` | supervisor | Refunds waiting for a decision, oldest first |
 | `POST /api/v1/conversations/{id}/approvals/{approval_id}` | supervisor | Approve or reject a big refund |
 
 ```bash
@@ -65,13 +66,23 @@ curl -X POST localhost:8000/api/v1/conversations/conv_a2de8f7978bb/messages \
 # {"status": "pending_approval", "approval": {"id": "ap_1b41382a0fad", "order_id": 1003, "amount": 1800}, ...}
 ```
 
-The supervisor then logs in and approves it; the agent tells the customer.
+The supervisor then logs in, finds it in `GET /api/v1/approvals`, and approves it. The answer is for the supervisor; the agent's message goes to the customer's chat:
+
+```bash
+curl -X POST localhost:8000/api/v1/conversations/conv_a2de8f7978bb/approvals/ap_1b41382a0fad \
+  -H "Authorization: Bearer <supervisor token>" -H "Content-Type: application/json" \
+  -d '{"decision": "approve"}'
+# {"approval": {"id": "ap_1b41382a0fad", "status": "approved", ...}, "refunded": true,
+#  "outcome": "approved, 1800 EGP refunded", "customer_message": "Good news! ..."}
+```
+
 Test accounts: `mohamed`, `mona`, `mahmoud`, `yasmin`, `karim` `@example.com`, password `12345678`. The supervisor's login lives in `.env`.
 
 **Safe by design**
 
 - The customer id comes from the token, never from the request or the model. Talk the agent into "I'm customer 4" and every tool still runs as you.
 - Someone else's conversation looks exactly like one that doesn't exist (404).
+- Asking again for a refund that is already waiting returns the same request, so the supervisor sees each order once.
 - Passwords are stored as argon2 hashes; tokens are signed and expire after 30 minutes.
 
 `401` no or bad token · `403` wrong role · `404` not found, or not yours · `409` already taken or decided · `422` invalid body · `503` model down

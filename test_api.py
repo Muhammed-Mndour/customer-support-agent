@@ -267,6 +267,8 @@ check("A refund request from a failed turn is dropped",
       call("POST", f"/conversations/{broken}/approvals/{lost}", supervisor, {"decision": "approve"}), NO_APPROVAL)
 
 section("Approvals")
+check("Nothing waiting: 200 and an empty list (the dropped request isn't there either)",
+      call("GET", "/approvals", supervisor), (200, {"approvals": [], "total": 0}))
 yasmins = new_conversation(yasmin)
 status, body = send(yasmin, yasmins, "My coffee maker arrived broken, refund 1003",
                     uses_tool("refund_order", customer_id=4, order_id=1003), says("Sent to a supervisor."))
@@ -275,6 +277,19 @@ check("Refund over 500: waits for a supervisor", (status, body),
       (200, {"status": "pending_approval", "reply": "Sent to a supervisor.",
              "approval": {"id": first, "action": "refund", "order_id": 1003, "amount": 1800}}))
 check("  ...and no money moved", refunded(1003), False)
+
+status, body = call("GET", "/approvals", supervisor)
+listed = body["approvals"][0]
+check("The supervisor sees it in the pending list",
+      (status, body["total"], {k: v for k, v in listed.items() if k != "created_at"}),
+      (200, 1, {"id": first, "action": "refund", "order_id": 1003, "amount": 1800,
+                "conversation_id": yasmins, "customer_id": 4, "status": "pending"}))
+check("  ...with the time it was asked, in UTC",
+      datetime.fromisoformat(listed["created_at"]).utcoffset(), timedelta(0))
+check("A customer can't list them: 403", call("GET", "/approvals", yasmin), SUPERVISOR_ONLY)
+check("No token: 401", call("GET", "/approvals"), NOT_LOGGED_IN)
+check("A status that doesn't exist: 422", status_of("GET", "/approvals?status=maybe", supervisor), 422)
+check("limit=0: 422", status_of("GET", "/approvals?limit=0", supervisor), 422)
 
 decide = f"/conversations/{yasmins}/approvals/{first}"
 approve, reject = {"decision": "approve"}, {"decision": "reject"}
@@ -289,21 +304,50 @@ check("A decision that isn't approve or reject: 422",
       status_of("POST", decide, supervisor, {"decision": "maybe"}), 422)
 
 model.script = [says("Your refund was rejected.")]
-check("Supervisor rejects: 200", call("POST", decide, supervisor, reject),
-      (200, {"status": "done", "reply": "Your refund was rejected.", "approval": None}))
+check("Supervisor rejects: 200, the answer is for the supervisor", call("POST", decide, supervisor, reject),
+      (200, {"approval": {"id": first, "action": "refund", "order_id": 1003, "amount": 1800,
+                          "status": "rejected"},
+             "refunded": False, "outcome": "rejected, no money refunded",
+             "customer_message": "Your refund was rejected."}))
 check("  ...and no money moved", refunded(1003), False)
 check("  ...the model was told the decision", model.requests[-1][-1]["content"],
       f"[supervisor decision on {first}: rejected, no money refunded]")
 check("Deciding again: 409", call("POST", decide, supervisor, approve), (409, {"detail": "Already rejected"}))
+check("  ...it left the pending list", call("GET", "/approvals", supervisor)[1]["total"], 0)
+check("  ...and is in the rejected one",
+      [a["id"] for a in call("GET", "/approvals?status=rejected", supervisor)[1]["approvals"]], [first])
 
 second = ask_big_refund(yasmin, yasmins)
+check("After a rejection the same order can be asked again: a new request", second != first, True)
+others = new_conversation(yasmin)
+check("Asked again while it waits, from another conversation: the same request",
+      ask_big_refund(yasmin, others), second)
+check("  ...and again in that conversation: still the same", ask_big_refund(yasmin, others), second)
+check("  ...so the supervisor sees the order once",
+      [a["id"] for a in call("GET", "/approvals", supervisor)[1]["approvals"]], [second])
+check("Asked again, then the model goes down",
+      send(yasmin, others, "Refund 1003",
+           uses_tool("refund_order", customer_id=4, order_id=1003), model_is_down())[0], 503)
+check("  ...the request that was already waiting is not deleted with the turn",
+      [a["id"] for a in call("GET", "/approvals", supervisor)[1]["approvals"]], [second])
+
+mohamed = login("mohamed@example.com")  # customer 1, owns order 1001 (850 EGP, delivered)
+send(mohamed, new_conversation(mohamed), "Refund order 1001",
+     uses_tool("refund_order", customer_id=1, order_id=1001), says("Sent to a supervisor."))
+status, body = call("GET", "/approvals?limit=1", supervisor)
+check("limit=1: only the oldest, but total counts all",
+      (status, [a["id"] for a in body["approvals"]], body["total"]), (200, [second], 2))
 decide = f"/conversations/{yasmins}/approvals/{second}"
 model.script = [model_is_down()]  # the decision must stand even if the agent can't announce it
 check("Supervisor approves while the model is down: the decision still counts",
       call("POST", decide, supervisor, approve),
-      (200, {"status": "failed", "reply": "Supervisor decision: approved, 1800 EGP refunded.", "approval": None}))
+      (200, {"approval": {"id": second, "action": "refund", "order_id": 1003, "amount": 1800,
+                          "status": "approved"},
+             "refunded": True, "outcome": "approved, 1800 EGP refunded", "customer_message": None}))
 check("  ...and the money was refunded", refunded(1003), True)
 check("Approving again: 409", call("POST", decide, supervisor, approve), (409, {"detail": "Already approved"}))
+check("The approved list",
+      [a["id"] for a in call("GET", "/approvals?status=approved", supervisor)[1]["approvals"]], [second])
 history = call("GET", f"/conversations/{yasmins}/messages", yasmin)[1]["messages"]
 check("Yasmin's history hides the supervisor notes",
       [m["text"] for m in history],
