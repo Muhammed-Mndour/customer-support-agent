@@ -1,6 +1,7 @@
 """The shape of every request and response body (Pydantic models)."""
 
 import re
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
@@ -91,6 +92,18 @@ class DecisionOut(BaseModel):
     refunded: bool
     outcome: str  # written by the code, e.g. "approved, 1800 EGP refunded"
     customer_message: str | None  # what the agent told the customer; None if it couldn't
+
+
+class ApprovalListItem(ApprovalOut):
+    conversation_id: str  # needed to decide it, and to read the chat first
+    customer_id: int
+    status: Literal["pending", "approved", "rejected"]
+    created_at: datetime
+
+
+class ApprovalList(BaseModel):
+    approvals: list[ApprovalListItem]  # oldest first
+    total: int  # how many match, even if limit cut the list short
 
 
 class HistoryMessage(BaseModel):

@@ -50,6 +50,7 @@ A FastAPI server with login. Run `python -m uvicorn api:app` and open `/docs`.
 | `POST /api/v1/conversations` | customer | Start a conversation |
 | `POST /api/v1/conversations/{id}/messages` | its owner | Talk to the agent |
 | `GET /api/v1/conversations/{id}/messages` | owner, supervisor | Read the history |
+| `GET /api/v1/approvals?status=pending` | supervisor | Refunds waiting for a decision, oldest first |
 | `POST /api/v1/conversations/{id}/approvals/{approval_id}` | supervisor | Approve or reject a big refund |
 
 ```bash
@@ -65,7 +66,7 @@ curl -X POST localhost:8000/api/v1/conversations/conv_a2de8f7978bb/messages \
 # {"status": "pending_approval", "approval": {"id": "ap_1b41382a0fad", "order_id": 1003, "amount": 1800}, ...}
 ```
 
-The supervisor then logs in and approves it. The answer is for the supervisor; the agent's message goes to the customer's chat:
+The supervisor then logs in, finds it in `GET /api/v1/approvals`, and approves it. The answer is for the supervisor; the agent's message goes to the customer's chat:
 
 ```bash
 curl -X POST localhost:8000/api/v1/conversations/conv_a2de8f7978bb/approvals/ap_1b41382a0fad \

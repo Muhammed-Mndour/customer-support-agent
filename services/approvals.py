@@ -27,6 +27,15 @@ class Decision:
     customer_message: str | None  # the agent's message to the customer; None if it failed
 
 
+def list_by_status(status, limit):
+    """The oldest `limit` approvals with this status, and how many there are in all.
+
+    For the supervisor: it covers every customer's conversations.
+    """
+    found = approvals.list_by_status(status)
+    return found[:limit], len(found)
+
+
 def decide(conversation_id, approval_id, decision):
     """Carry out "approve" or "reject", tell the customer, and return a Decision.
 

@@ -267,6 +267,8 @@ check("A refund request from a failed turn is dropped",
       call("POST", f"/conversations/{broken}/approvals/{lost}", supervisor, {"decision": "approve"}), NO_APPROVAL)
 
 section("Approvals")
+check("Nothing waiting: 200 and an empty list (the dropped request isn't there either)",
+      call("GET", "/approvals", supervisor), (200, {"approvals": [], "total": 0}))
 yasmins = new_conversation(yasmin)
 status, body = send(yasmin, yasmins, "My coffee maker arrived broken, refund 1003",
                     uses_tool("refund_order", customer_id=4, order_id=1003), says("Sent to a supervisor."))
@@ -275,6 +277,19 @@ check("Refund over 500: waits for a supervisor", (status, body),
       (200, {"status": "pending_approval", "reply": "Sent to a supervisor.",
              "approval": {"id": first, "action": "refund", "order_id": 1003, "amount": 1800}}))
 check("  ...and no money moved", refunded(1003), False)
+
+status, body = call("GET", "/approvals", supervisor)
+listed = body["approvals"][0]
+check("The supervisor sees it in the pending list",
+      (status, body["total"], {k: v for k, v in listed.items() if k != "created_at"}),
+      (200, 1, {"id": first, "action": "refund", "order_id": 1003, "amount": 1800,
+                "conversation_id": yasmins, "customer_id": 4, "status": "pending"}))
+check("  ...with the time it was asked, in UTC",
+      datetime.fromisoformat(listed["created_at"]).utcoffset(), timedelta(0))
+check("A customer can't list them: 403", call("GET", "/approvals", yasmin), SUPERVISOR_ONLY)
+check("No token: 401", call("GET", "/approvals"), NOT_LOGGED_IN)
+check("A status that doesn't exist: 422", status_of("GET", "/approvals?status=maybe", supervisor), 422)
+check("limit=0: 422", status_of("GET", "/approvals?limit=0", supervisor), 422)
 
 decide = f"/conversations/{yasmins}/approvals/{first}"
 approve, reject = {"decision": "approve"}, {"decision": "reject"}
@@ -298,8 +313,16 @@ check("  ...and no money moved", refunded(1003), False)
 check("  ...the model was told the decision", model.requests[-1][-1]["content"],
       f"[supervisor decision on {first}: rejected, no money refunded]")
 check("Deciding again: 409", call("POST", decide, supervisor, approve), (409, {"detail": "Already rejected"}))
+check("  ...it left the pending list", call("GET", "/approvals", supervisor)[1]["total"], 0)
+check("  ...and is in the rejected one",
+      [a["id"] for a in call("GET", "/approvals?status=rejected", supervisor)[1]["approvals"]], [first])
 
 second = ask_big_refund(yasmin, yasmins)
+others = new_conversation(yasmin)
+third = ask_big_refund(yasmin, others)  # the same order again, from another conversation
+status, body = call("GET", "/approvals?limit=1", supervisor)
+check("limit=1: only the oldest, but total counts all",
+      (status, [a["id"] for a in body["approvals"]], body["total"]), (200, [second], 2))
 decide = f"/conversations/{yasmins}/approvals/{second}"
 model.script = [model_is_down()]  # the decision must stand even if the agent can't announce it
 check("Supervisor approves while the model is down: the decision still counts",
@@ -309,6 +332,14 @@ check("Supervisor approves while the model is down: the decision still counts",
              "refunded": True, "outcome": "approved, 1800 EGP refunded", "customer_message": None}))
 check("  ...and the money was refunded", refunded(1003), True)
 check("Approving again: 409", call("POST", decide, supervisor, approve), (409, {"detail": "Already approved"}))
+
+model.script = [says("Sorry, the refund didn't go through.")]
+status, body = call("POST", f"/conversations/{others}/approvals/{third}", supervisor, approve)
+check("Approving the same order twice: the rules refuse the second refund",
+      (status, body["approval"]["status"], body["refunded"], body["outcome"].startswith("approved, but the refund failed")),
+      (200, "approved", False, True))
+check("The approved list, oldest first",
+      [a["id"] for a in call("GET", "/approvals?status=approved", supervisor)[1]["approvals"]], [second, third])
 history = call("GET", f"/conversations/{yasmins}/messages", yasmin)[1]["messages"]
 check("Yasmin's history hides the supervisor notes",
       [m["text"] for m in history],
