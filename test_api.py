@@ -289,8 +289,11 @@ check("A decision that isn't approve or reject: 422",
       status_of("POST", decide, supervisor, {"decision": "maybe"}), 422)
 
 model.script = [says("Your refund was rejected.")]
-check("Supervisor rejects: 200", call("POST", decide, supervisor, reject),
-      (200, {"status": "done", "reply": "Your refund was rejected.", "approval": None}))
+check("Supervisor rejects: 200, the answer is for the supervisor", call("POST", decide, supervisor, reject),
+      (200, {"approval": {"id": first, "action": "refund", "order_id": 1003, "amount": 1800,
+                          "status": "rejected"},
+             "refunded": False, "outcome": "rejected, no money refunded",
+             "customer_message": "Your refund was rejected."}))
 check("  ...and no money moved", refunded(1003), False)
 check("  ...the model was told the decision", model.requests[-1][-1]["content"],
       f"[supervisor decision on {first}: rejected, no money refunded]")
@@ -301,7 +304,9 @@ decide = f"/conversations/{yasmins}/approvals/{second}"
 model.script = [model_is_down()]  # the decision must stand even if the agent can't announce it
 check("Supervisor approves while the model is down: the decision still counts",
       call("POST", decide, supervisor, approve),
-      (200, {"status": "failed", "reply": "Supervisor decision: approved, 1800 EGP refunded.", "approval": None}))
+      (200, {"approval": {"id": second, "action": "refund", "order_id": 1003, "amount": 1800,
+                          "status": "approved"},
+             "refunded": True, "outcome": "approved, 1800 EGP refunded", "customer_message": None}))
 check("  ...and the money was refunded", refunded(1003), True)
 check("Approving again: 409", call("POST", decide, supervisor, approve), (409, {"detail": "Already approved"}))
 history = call("GET", f"/conversations/{yasmins}/messages", yasmin)[1]["messages"]

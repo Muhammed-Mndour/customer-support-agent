@@ -65,7 +65,16 @@ curl -X POST localhost:8000/api/v1/conversations/conv_a2de8f7978bb/messages \
 # {"status": "pending_approval", "approval": {"id": "ap_1b41382a0fad", "order_id": 1003, "amount": 1800}, ...}
 ```
 
-The supervisor then logs in and approves it; the agent tells the customer.
+The supervisor then logs in and approves it. The answer is for the supervisor; the agent's message goes to the customer's chat:
+
+```bash
+curl -X POST localhost:8000/api/v1/conversations/conv_a2de8f7978bb/approvals/ap_1b41382a0fad \
+  -H "Authorization: Bearer <supervisor token>" -H "Content-Type: application/json" \
+  -d '{"decision": "approve"}'
+# {"approval": {"id": "ap_1b41382a0fad", "status": "approved", ...}, "refunded": true,
+#  "outcome": "approved, 1800 EGP refunded", "customer_message": "Good news! ..."}
+```
+
 Test accounts: `mohamed`, `mona`, `mahmoud`, `yasmin`, `karim` `@example.com`, password `12345678`. The supervisor's login lives in `.env`.
 
 **Safe by design**

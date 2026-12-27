@@ -81,6 +81,18 @@ class DecisionIn(BaseModel):
     decision: Literal["approve", "reject"]
 
 
+class DecidedApproval(ApprovalOut):
+    status: Literal["approved", "rejected"]
+
+
+class DecisionOut(BaseModel):
+    """What the supervisor gets back. Written for the supervisor, not the customer."""
+    approval: DecidedApproval
+    refunded: bool
+    outcome: str  # written by the code, e.g. "approved, 1800 EGP refunded"
+    customer_message: str | None  # what the agent told the customer; None if it couldn't
+
+
 class HistoryMessage(BaseModel):
     role: Literal["customer", "agent"]
     text: str
