@@ -4,172 +4,23 @@ Run:  python -m uvicorn api:app --reload
 Docs: http://localhost:8000/docs
 """
 
-import re
+from fastapi import Depends, FastAPI, HTTPException, status
 
-from fastapi import Depends, FastAPI, HTTPException, Query, status
-
-import agent  # importing it also loads .env (model, base URL, key)
 import tools
-from dependencies import get_current_user, require_customer, require_supervisor
-from providers import MODEL_ERRORS, make_client
+from dependencies import require_supervisor
 from repositories.approvals import approvals
 from repositories.conversations import conversations
 from repositories.users import User
 from routers import auth as auth_router
-from schemas import (
-    ApprovalOut,
-    ConversationCreated,
-    ConversationHistory,
-    DecisionIn,
-    HistoryMessage,
-    MessageIn,
-    MessageReply,
-)
+from routers import conversations as conversations_router
+from schemas import DecisionIn, MessageReply
+from services.agent_runner import run_agent
 
 app = FastAPI(title="Customer Support Agent API")
 app.include_router(auth_router.router)
+app.include_router(conversations_router.router)
 
-# One connection to the model for the whole app, like the repositories.
-model_client = make_client()  # Claude, Ollama or Gemini, from .env
-
-
-# --- Internal messages and what the customer saw ---------------------------------------
-
-CUSTOMER_TAG = "[customer_id: {}]\n"                       # added to each customer message
-CUSTOMER_TAG_PATTERN = re.compile(r"^\[customer_id: \d+\]\n")   # and removed for the history
 DECISION_NOTE = "[supervisor decision on {}: {}]"              # written by the system, not the customer
-
-
-def _field(block, name):
-    """Blocks from the model are SDK objects; blocks the agent built itself are dicts."""
-    return block.get(name) if isinstance(block, dict) else getattr(block, name, None)
-
-
-def visible_messages(messages):
-    """Turn the agent's message list into what the customer and the agent said to each
-    other: drop tool calls, tool results, thinking, supervisor notes and the customer_id tag."""
-    visible = []
-    for message in messages:
-        content = message["content"]
-        if message["role"] == "user":
-            # A customer message is a string; tool results are lists. Supervisor notes are
-            # strings too, but the system wrote them, so the customer never saw them.
-            if isinstance(content, str) and not content.startswith("[supervisor decision"):
-                visible.append(HistoryMessage(role="customer",
-                                              text=CUSTOMER_TAG_PATTERN.sub("", content)))
-            continue
-        if any(_field(block, "type") == "tool_use" for block in content):
-            continue  # the agent asking for a tool, not talking to the customer
-        text = "\n".join(_field(block, "text") for block in content
-                         if _field(block, "type") == "text")
-        if text:
-            visible.append(HistoryMessage(role="agent", text=text))
-    return visible
-
-
-def run_agent(messages, customer_id, request_approval=None):
-    """Run the agent on a conversation. On failure, undo what this turn added, so the
-    conversation stays valid. Returns (status, reply).
-
-    customer_id is the conversation's owner: every tool call is forced to use it, so
-    the model can't be talked into another customer's orders."""
-    turn_start = len(messages) - 1  # the last message is the one that started this turn
-    try:
-        reply = agent.run_agent_turn(
-            model_client,
-            messages,
-            on_event=lambda kind, data: None,  # nobody watches the steps live
-            request_approval=request_approval,
-            customer_id=customer_id,
-        )
-        return "done", reply
-    except agent.TurnFailed as exc:
-        # The agent couldn't finish (step limit, refusal, cut-off reply): pass on its
-        # message for the customer.
-        del messages[turn_start:]
-        return "failed", str(exc)
-    except MODEL_ERRORS:
-        del messages[turn_start:]
-        return "unavailable", None
-
-
-# --- Endpoints ---------------------------------------------------------------------
-
-@app.post(
-    "/api/v1/conversations",
-    status_code=status.HTTP_201_CREATED,
-    response_model=ConversationCreated,
-)
-def create_conversation(customer: User = Depends(require_customer)):
-    # The owner comes from the token, never from the request body.
-    conversation = conversations.create(customer.customer_id)
-    return ConversationCreated(id=conversation.id)
-
-
-@app.post(
-    "/api/v1/conversations/{conversation_id}/messages",
-    response_model=MessageReply,
-)
-def send_message(conversation_id: str, message: MessageIn,
-                 customer: User = Depends(require_customer)):
-    conversation = conversations.get(conversation_id)
-    # Someone else's conversation gets the same 404 as one that doesn't exist, so the
-    # reply doesn't confirm that it exists.
-    if conversation is None or conversation.customer_id != customer.customer_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversation not found")
-
-    # Big refunds are recorded as approval requests instead of waiting for a person.
-    created = []
-
-    def request_approval(details):
-        approval = approvals.create(conversation.id, conversation.customer_id,
-                                    details["order_id"], details["amount_egp"])
-        created.append(approval)
-        return approval.id
-
-    # The agent loop adds its tool calls and answer to this same list, and the list
-    # lives inside the stored conversation, so they are saved without another call.
-    # Tell the model who is writing, so it doesn't have to ask for a phone number.
-    # The id is the conversation's owner, which came from the login token.
-    conversation.messages.append({"role": "user",
-                                  "content": CUSTOMER_TAG.format(conversation.customer_id) + message.text})
-    result, reply = run_agent(conversation.messages, conversation.customer_id, request_approval)
-
-    if result != "done":
-        for approval in created:  # the turn was undone, so its requests go too
-            approvals.delete(approval.id)
-    if result == "unavailable":
-        # The model itself couldn't be reached: our dependency is down, not the request.
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The model is not available right now")
-    if result == "failed":
-        return MessageReply(status="failed", reply=reply)
-
-    if created:
-        approval = created[-1]
-        return MessageReply(status="pending_approval", reply=reply,
-                            approval=ApprovalOut(id=approval.id, order_id=approval.order_id,
-                                                 amount=approval.amount))
-    return MessageReply(status="done", reply=reply)
-
-
-@app.get(
-    "/api/v1/conversations/{conversation_id}/messages",
-    response_model=ConversationHistory,
-)
-def get_messages(conversation_id: str, limit: int = Query(50, ge=1, le=200),
-                 user: User = Depends(get_current_user)):
-    conversation = conversations.get(conversation_id)
-    # The owner may read it, and so may the supervisor (to see what the customer said
-    # before deciding a refund). Any other customer gets the same 404 as a missing one.
-    may_read = conversation is not None and (
-        user.role == "supervisor" or conversation.customer_id == user.customer_id
-    )
-    if not may_read:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversation not found")
-    return ConversationHistory(
-        conversation_id=conversation.id,
-        messages=visible_messages(conversation.messages)[-limit:],  # the latest ones
-    )
 
 
 @app.post(
