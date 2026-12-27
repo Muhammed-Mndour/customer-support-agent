@@ -1,0 +1,59 @@
+"""A supervisor's decision on a big refund: carry it out, then tell the customer."""
+
+import tools
+from repositories.approvals import approvals
+from repositories.conversations import conversations
+from services.agent_runner import run_agent
+from services.conversations import AgentReply
+
+DECISION_NOTE = "[supervisor decision on {}: {}]"  # written by the system, not the customer
+
+
+class ApprovalNotFound(Exception):
+    """No such request in this conversation."""
+
+
+class AlreadyDecided(Exception):
+    """The request was approved or rejected before. args[0] says which."""
+
+
+def decide(conversation_id, approval_id, decision):
+    """Carry out "approve" or "reject" and return the agent's message to the customer.
+
+    The caller must already know this is a supervisor. It can be any customer's
+    conversation, so there is no ownership check.
+    Raises ApprovalNotFound or AlreadyDecided.
+    """
+    conversation = conversations.get(conversation_id)
+    approval = approvals.get(approval_id)
+    if conversation is None or approval is None or approval.conversation_id != conversation_id:
+        raise ApprovalNotFound()
+    if approval.status != "pending":
+        raise AlreadyDecided(approval.status)
+
+    # Carry out the decision before anything else, and record it, so a second request
+    # is refused even if the agent fails below.
+    if decision == "approve":
+        approval.status = "approved"
+        # The rules are checked again now: ownership, order state, not refunded twice.
+        result = tools.refund_order(approval.customer_id, approval.order_id,
+                                    approve_refund=lambda details: True)
+        if result.get("refunded"):
+            outcome = f"approved, {approval.amount} EGP refunded"
+        else:
+            outcome = f"approved, but the refund failed: {result.get('error', result.get('message'))}"
+    else:
+        approval.status = "rejected"
+        outcome = "rejected, no money refunded"
+
+    # The decision goes into the conversation as a note, then the agent tells the customer.
+    note = DECISION_NOTE.format(approval.id, outcome)
+    conversation.messages.append({"role": "user", "content": note})
+    result, reply = run_agent(conversation.messages, conversation.customer_id)
+
+    if result != "done":
+        # The decision stands even if the agent can't write about it: keep the note so the
+        # agent knows later, and answer with the decision itself.
+        conversation.messages.append({"role": "user", "content": note})
+        return AgentReply("failed", f"Supervisor decision: {outcome}.")
+    return AgentReply("done", reply)
