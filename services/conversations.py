@@ -39,12 +39,19 @@ def send_message(conversation_id, customer_id, text):
         raise ConversationNotFound()
 
     # Big refunds are recorded as approval requests instead of waiting for a person.
-    created = []
+    created = []  # made in this turn: deleted if the turn fails
+    sent = []     # every request this turn answered with, new or already waiting
 
     def request_approval(details):
-        approval = approvals.create(conversation.id, conversation.customer_id,
-                                    details["order_id"], details["amount_egp"])
-        created.append(approval)
+        # Asking again for an order that is already waiting returns the same request,
+        # so the supervisor sees each order once (idempotent, like PUT). Once it is
+        # decided, a new request can be made.
+        approval = approvals.find_pending(details["order_id"])
+        if approval is None:
+            approval = approvals.create(conversation.id, conversation.customer_id,
+                                        details["order_id"], details["amount_egp"])
+            created.append(approval)
+        sent.append(approval)
         return approval.id
 
     # The agent loop adds its tool calls and answer to this same list, and the list
@@ -56,14 +63,16 @@ def send_message(conversation_id, customer_id, text):
     result, reply = run_agent(conversation.messages, conversation.customer_id, request_approval)
 
     if result != "done":
-        for approval in created:  # the turn was undone, so its requests go too
+        # The turn was undone, so the requests it made go too. One that was already
+        # waiting from an earlier turn stays.
+        for approval in created:
             approvals.delete(approval.id)
     if result == "unavailable":
         raise ModelUnavailable()
     if result == "failed":
         return AgentReply("failed", reply)
-    if created:
-        return AgentReply("pending_approval", reply, created[-1])
+    if sent:
+        return AgentReply("pending_approval", reply, sent[-1])
     return AgentReply("done", reply)
 
 

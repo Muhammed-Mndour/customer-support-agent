@@ -35,6 +35,13 @@ class ApprovalRepository:
         """Return the approval, or None if there is no approval with this id."""
         return self._approvals.get(approval_id)
 
+    def find_pending(self, order_id):
+        """The request still waiting for this order, or None."""
+        for approval in self._approvals.values():
+            if approval.order_id == order_id and approval.status == "pending":
+                return approval
+        return None
+
     def list_by_status(self, status):
         """Every approval with this status, oldest first."""
         found = [a for a in self._approvals.values() if a.status == status]

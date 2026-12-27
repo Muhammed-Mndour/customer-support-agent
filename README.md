@@ -82,6 +82,7 @@ Test accounts: `mohamed`, `mona`, `mahmoud`, `yasmin`, `karim` `@example.com`, p
 
 - The customer id comes from the token, never from the request or the model. Talk the agent into "I'm customer 4" and every tool still runs as you.
 - Someone else's conversation looks exactly like one that doesn't exist (404).
+- Asking again for a refund that is already waiting returns the same request, so the supervisor sees each order once.
 - Passwords are stored as argon2 hashes; tokens are signed and expire after 30 minutes.
 
 `401` no or bad token · `403` wrong role · `404` not found, or not yours · `409` already taken or decided · `422` invalid body · `503` model down

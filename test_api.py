@@ -318,8 +318,22 @@ check("  ...and is in the rejected one",
       [a["id"] for a in call("GET", "/approvals?status=rejected", supervisor)[1]["approvals"]], [first])
 
 second = ask_big_refund(yasmin, yasmins)
+check("After a rejection the same order can be asked again: a new request", second != first, True)
 others = new_conversation(yasmin)
-third = ask_big_refund(yasmin, others)  # the same order again, from another conversation
+check("Asked again while it waits, from another conversation: the same request",
+      ask_big_refund(yasmin, others), second)
+check("  ...and again in that conversation: still the same", ask_big_refund(yasmin, others), second)
+check("  ...so the supervisor sees the order once",
+      [a["id"] for a in call("GET", "/approvals", supervisor)[1]["approvals"]], [second])
+check("Asked again, then the model goes down",
+      send(yasmin, others, "Refund 1003",
+           uses_tool("refund_order", customer_id=4, order_id=1003), model_is_down())[0], 503)
+check("  ...the request that was already waiting is not deleted with the turn",
+      [a["id"] for a in call("GET", "/approvals", supervisor)[1]["approvals"]], [second])
+
+mohamed = login("mohamed@example.com")  # customer 1, owns order 1001 (850 EGP, delivered)
+send(mohamed, new_conversation(mohamed), "Refund order 1001",
+     uses_tool("refund_order", customer_id=1, order_id=1001), says("Sent to a supervisor."))
 status, body = call("GET", "/approvals?limit=1", supervisor)
 check("limit=1: only the oldest, but total counts all",
       (status, [a["id"] for a in body["approvals"]], body["total"]), (200, [second], 2))
@@ -332,14 +346,8 @@ check("Supervisor approves while the model is down: the decision still counts",
              "refunded": True, "outcome": "approved, 1800 EGP refunded", "customer_message": None}))
 check("  ...and the money was refunded", refunded(1003), True)
 check("Approving again: 409", call("POST", decide, supervisor, approve), (409, {"detail": "Already approved"}))
-
-model.script = [says("Sorry, the refund didn't go through.")]
-status, body = call("POST", f"/conversations/{others}/approvals/{third}", supervisor, approve)
-check("Approving the same order twice: the rules refuse the second refund",
-      (status, body["approval"]["status"], body["refunded"], body["outcome"].startswith("approved, but the refund failed")),
-      (200, "approved", False, True))
-check("The approved list, oldest first",
-      [a["id"] for a in call("GET", "/approvals?status=approved", supervisor)[1]["approvals"]], [second, third])
+check("The approved list",
+      [a["id"] for a in call("GET", "/approvals?status=approved", supervisor)[1]["approvals"]], [second])
 history = call("GET", f"/conversations/{yasmins}/messages", yasmin)[1]["messages"]
 check("Yasmin's history hides the supervisor notes",
       [m["text"] for m in history],
