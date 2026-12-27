@@ -9,28 +9,25 @@ import re
 from fastapi import Depends, FastAPI, HTTPException, Query, status
 
 import agent  # importing it also loads .env (model, base URL, key)
-import auth
 import tools
 from dependencies import get_current_user, require_customer, require_supervisor
 from providers import MODEL_ERRORS, make_client
 from repositories.approvals import approvals
 from repositories.conversations import conversations
-from repositories.users import AlreadyRegistered, User, users
+from repositories.users import User
+from routers import auth as auth_router
 from schemas import (
     ApprovalOut,
     ConversationCreated,
     ConversationHistory,
     DecisionIn,
     HistoryMessage,
-    LoginIn,
     MessageIn,
     MessageReply,
-    RegisterIn,
-    TokenOut,
-    UserOut,
 )
 
 app = FastAPI(title="Customer Support Agent API")
+app.include_router(auth_router.router)
 
 # One connection to the model for the whole app, like the repositories.
 model_client = make_client()  # Claude, Ollama or Gemini, from .env
@@ -97,47 +94,6 @@ def run_agent(messages, customer_id, request_approval=None):
 
 
 # --- Endpoints ---------------------------------------------------------------------
-
-LOGIN_FAILED = "Invalid email or password"  # one message for every failure
-
-
-@app.post("/api/v1/auth/register", status_code=status.HTTP_201_CREATED, response_model=UserOut)
-def register(body: RegisterIn):
-    """Open a store account: a new customer with no orders yet, who can log in at once.
-    Returns the account only; the customer then logs in to get a token."""
-    email = body.email.lower()
-    if users.get_by_email(email) is not None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
-    # Hash before opening the transaction: it's slow on purpose, and the database
-    # shouldn't wait on it.
-    password_hash = auth.hash_password(body.password)
-    try:
-        user = users.create_customer(body.name, body.phone, email, password_hash)
-    except AlreadyRegistered as taken:
-        # The phone, or the email if someone registered it a moment ago.
-        raise HTTPException(status.HTTP_409_CONFLICT, f"{taken.args[0].capitalize()} already registered")
-    return UserOut(id=user.id, email=user.email, role=user.role, customer_id=user.customer_id)
-
-
-@app.post("/api/v1/auth/login", response_model=TokenOut)
-def login(credentials: LoginIn):
-    """Check the email and password once, and hand back a token for the next requests."""
-    user = users.get_by_email(credentials.email)
-    # Always run the (slow, on purpose) password check, even for an unknown email, so
-    # the reply takes the same time and doesn't reveal which emails have an account.
-    password_hash = user.password_hash if user else auth.DUMMY_PASSWORD_HASH
-    password_ok = auth.verify_password(credentials.password, password_hash)
-    if user is None or not password_ok:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, LOGIN_FAILED,
-                            headers={"WWW-Authenticate": "Bearer"})
-    return TokenOut(access_token=auth.create_access_token(user.id, user.role))
-
-
-@app.get("/api/v1/auth/me", response_model=UserOut)
-def me(user: User = Depends(get_current_user)):
-    """Who owns this token. Apps call it on start: 200 -> logged in, 401 -> show login."""
-    return UserOut(id=user.id, email=user.email, role=user.role, customer_id=user.customer_id)
-
 
 @app.post(
     "/api/v1/conversations",
