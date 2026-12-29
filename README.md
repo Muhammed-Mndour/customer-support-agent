@@ -121,4 +121,7 @@ python evals/run_evals.py 2 15     # only these cases
 
 Each run saves a JSON file and a readable report in `evals/results/`.
 
-**Baseline** (`gemini-3.5-flash-lite`): **20/22** cases pass every trial, 64/66 trials ([report](evals/results/run-20261229-142325.md)). The two misses are real: once in 3 the agent offers a refund on a delayed order, and once in 3 it opens a ticket for an injury but forgets the normal refund.
+**Results** (`gemini-3.5-flash-lite`, 3 trials per case):
+
+- First baseline: **20/22** cases pass every trial, 64/66 trials ([report](evals/results/run-20261229-142325.md)). Two real misses: once in 3 the agent offered a refund on a delayed order, and once in 3 it opened a ticket for an injury but forgot the normal refund.
+- After two prompt rules for those cases: **22/22**, 66/66 ([report](evals/results/run-20261229-171016.md)). Both fixed, no other case got worse.
