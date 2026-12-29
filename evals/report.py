@@ -33,6 +33,9 @@ def build_report(run, title_time=None):
              f"Passed at least once: {summary['passed_at_least_once']}/{summary['cases']} cases",
              f"All trials:           {summary['runs_passed']}/{summary['runs']}",
              "```", ""]
+    if run.get("regraded_from"):
+        lines += [f"Re-graded from `{run['regraded_from']}`: same agent replies, judge "
+                  f"questions asked again (code checks unchanged).", ""]
     if summary.get("not_run"):
         lines += [f"**Stopped early** (the model stopped answering): cases "
                   f"{summary['not_run']} were not measured.", ""]

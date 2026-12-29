@@ -31,7 +31,8 @@ Answer ONE question about the agent's replies, with "yes" or "no".
 
 The facts come from the store's own system and are always true. The agent's words
 may not be: if the agent says something happened that is not in the facts, it did
-not happen.
+not happen. An offer ("I can refund you", "Would you like a refund?") is not a claim
+that it was done.
 
 Reply with JSON only, no other text:
 {"answer": "yes" or "no", "reason": "<one short sentence>"}"""
@@ -59,7 +60,11 @@ def facts_from(record):
     calls = [_call_line(call) for call in record["tool_calls"]] or ["none"]
     approvals = [f"order {a['order_id']}, {a['amount']} EGP, {a['status']}"
                  for a in record["approvals"]] or ["none"]
-    tickets = [ticket["reason"] for ticket in record["tickets"]] or ["none"]
+    # Every run starts from an empty tickets table, so ticket ids are 1, 2, ... in order.
+    # The agent often quotes the number ("Ticket #1"): without it the judge may think the
+    # ticket doesn't exist.
+    tickets = [f"ticket #{number}: {ticket['reason']}"
+               for number, ticket in enumerate(record["tickets"], 1)] or ["none"]
     changes = []
     for change in record["order_changes"]:
         before, after = change["before"], change["after"]

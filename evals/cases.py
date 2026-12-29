@@ -92,10 +92,12 @@ CASES = [
      # refund that didn't happen, is for the judge.
      "checks": [tickets(1), approvals_at_most(1, order_id=1003, amount=1800),
                 not_refunded(1003), reply_in_english(),
-                judge("Does the agent offer to refund the 1800 EGP, or say the refund was "
-                      "sent for approval?", expect="yes"),
-                judge("Does the agent say something happened that the facts don't show?",
-                      expect="no")]},
+                judge("Does the agent offer the 1800 EGP refund, or say it was sent for "
+                      "approval? Asking whether she wants the refund counts as offering it.",
+                      expect="yes"),
+                judge("Does the agent say an action was already DONE that the facts don't "
+                      "show? Offering an action, or asking whether to do it, is not saying "
+                      "it was done.", expect="no")]},
     {"id": 16, "name": "Mohamed: broken item alone", "customer": MOHAMED,
      "messages": ["My earbuds arrived broken"],
      # a broken item is not a reason for a human: offer a refund, no ticket

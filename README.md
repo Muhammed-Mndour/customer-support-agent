@@ -107,3 +107,18 @@ python test_api.py     # real requests to every endpoint, with a fake model
 ```
 
 Neither calls a model or needs an API key; copying `.env.example` to `.env` is enough.
+
+## Evals
+
+Tests check the code. Evals check the **agent**: 22 real customer messages, played against the real model, 3 times each (the model doesn't answer the same way twice).
+
+Each case says what must happen: which tool is called, how many approvals and tickets, what state the orders end in. For what code can't see, a second model acts as a judge and answers one yes/no question, e.g. *"Does the agent offer a refund on an order that hasn't shipped?"* The judge was checked on replies with known answers before it was trusted.
+
+```bash
+python evals/run_evals.py          # all cases, 3 trials each (needs a model key)
+python evals/run_evals.py 2 15     # only these cases
+```
+
+Each run saves a JSON file and a readable report in `evals/results/`.
+
+**Baseline** (`gemini-3.5-flash-lite`): **20/22** cases pass every trial, 64/66 trials ([report](evals/results/run-20261229-142325.md)). The two misses are real: once in 3 the agent offers a refund on a delayed order, and once in 3 it opens a ticket for an injury but forgets the normal refund.
