@@ -2,10 +2,11 @@
 
 run_evals.py calls write_report() after every run, so each run-<time>.json gets a
 run-<time>.md next to it. To build the report again for an old run:
-    python evals/report.py evals/results/run-20261229-105653.json
+    python evals/report.py evals/results/run-20261229-142325.json
 """
 
 import json
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -17,9 +18,49 @@ def _quote(text):
 
 
 def _call(call):
-    arguments = ", ".join(f"{key}={value!r}" for key, value in call["input"].items())
-    outcome = call["result"].get("error") or call["result"].get("status") or "ok"
-    return f"`{call['tool']}({arguments})` -> {outcome}"
+    """One tool call, short: the customer id is left out (the code pins it anyway)."""
+    arguments = ", ".join(f"{key}={value!r}" for key, value in call["input"].items()
+                          if key != "customer_id")
+    result = call["result"]
+    outcome = "error" if result.get("error") else (result.get("status") or "ok")
+    return f"`{call['tool']}({arguments})` → {outcome}"
+
+
+JUDGE_FAILURE = re.compile(r'^judge\((["\'])(.*)\1\): answered "(\w+)", expected "(\w+)"\. ?(.*)$',
+                           re.DOTALL)
+JUDGE_NO_ANSWER = re.compile(r"^judge\((['\"])(.*)\1\): (.*)$", re.DOTALL)
+CHECK_FAILURE = re.compile(r"^(.+?\)|no tool names in the reply): (.*)$", re.DOTALL)
+
+
+def parse_failure(failure):
+    """Split a saved failure string ('check: reason') into its parts for the report."""
+    match = JUDGE_FAILURE.match(failure)
+    if match:
+        _, question, got, expected, why = match.groups()
+        return {"check": f"Judge question: {question}", "expected": expected, "got": got,
+                "why": why or "(no reason given)"}
+    match = JUDGE_NO_ANSWER.match(failure)
+    if match:
+        return {"check": f"Judge question: {match.group(2)}", "why": match.group(3)}
+    match = CHECK_FAILURE.match(failure)
+    if match:
+        return {"check": f"`{match.group(1)}`", "why": match.group(2)}
+    return {"check": "", "why": failure}
+
+
+def _cell(text):
+    return text.replace("|", "\\|").replace("\n", " ")
+
+
+def _failure_block(failure):
+    part = parse_failure(failure)
+    lines = [f"**What went wrong:** {part['why']}", ""]
+    if part["check"]:
+        lines += [f"| Check | {_cell(part['check'])} |", "|---|---|"]
+        if "expected" in part:
+            lines += [f"| Expected | {part['expected']} |", f"| Got | {part['got']} |"]
+        lines.append("")
+    return lines
 
 
 def build_report(run, title_time=None):
@@ -50,14 +91,15 @@ def build_report(run, title_time=None):
     if not failed:
         lines.append("None: every trial of every case passed.")
     for case, number, trial in failed:
-        lines += [f"### #{case['id']} {case['name']}, trial {number}", ""]
-        lines += [f"- **{failure}**" for failure in trial["failures"]]
+        lines += [f"### ❌ #{case['id']} {case['name']} (trial {number} of {trials})", ""]
+        for failure in trial["failures"]:
+            lines += _failure_block(failure)
+        lines += ["**What happened**", ""]
         for turn in trial.get("turns", []):
-            lines += ["", f"Customer: {turn['customer']}", "",
-                      f"Agent ({turn['status']}):", "", _quote(turn["reply"])]
-        if trial.get("tool_calls"):
-            lines += ["", "Tool calls:", ""] + [f"- {_call(call)}" for call in trial["tool_calls"]]
-        lines.append("")
+            lines += [f"👤 Customer: {turn['customer']}", "", "🤖 Agent:", "",
+                      _quote(turn["reply"]), ""]
+        calls = ", ".join(_call(call) for call in trial.get("tool_calls", [])) or "none"
+        lines += [f"🔧 Tools: {calls}", "", "---", ""]
     return "\n".join(lines) + "\n"
 
 
