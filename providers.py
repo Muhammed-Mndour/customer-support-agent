@@ -120,10 +120,12 @@ class OpenAICompatibleClient:
     def create(self, *, model, max_tokens, system, tools, messages, **ignored):
         """Same call as anthropic's messages.create. Anthropic-only options such as
         thinking and output_config have no OpenAI equivalent here, so they are ignored."""
+        # No tools (e.g. the eval judge): leave the field out, an empty list can be refused.
+        extra = {"tools": self._tools(tools)} if tools else {}
         completion = self._client.chat.completions.create(
             model=model,
             max_tokens=max_tokens,
             messages=self._messages(system, messages),
-            tools=self._tools(tools),
+            **extra,
         )
         return self._response(completion)
