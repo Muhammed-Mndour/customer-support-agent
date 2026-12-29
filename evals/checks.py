@@ -186,6 +186,32 @@ def reply_in_english():
     return check
 
 
+# --- Asking a model (LLM-as-judge) ----------------------------------------------------
+
+def judge(question, expect):
+    """Ask the judge model a yes/no question about the agent's replies (see judge.py).
+    Passes when its answer equals `expect`. Use it only for what code can't check:
+    what the agent SAID, not what happened.
+
+    Every answer, passed or failed, is kept in record["judgments"] so we can check the
+    judge itself later."""
+    @_check(f"judge({question!r})")
+    def check(record):
+        import judge as judge_module  # here, so checks.py alone needs no model settings
+        try:
+            answer, reason = judge_module.ask(question, record)
+        except (judge_module.JudgeUnavailable, ValueError) as error:
+            record.setdefault("judgments", []).append(
+                {"question": question, "expect": expect, "error": str(error)})
+            return f"no answer from the judge: {error}"
+        record.setdefault("judgments", []).append(
+            {"question": question, "expect": expect, "answer": answer, "reason": reason})
+        if answer != expect:
+            return f'answered "{answer}", expected "{expect}". {reason}'
+        return None
+    return check
+
+
 # --- Run on every case ----------------------------------------------------------------
 
 @_check("no tool names in the reply")

@@ -26,13 +26,17 @@ def build_report(run, title_time=None):
     summary = run["summary"]
     trials = summary["trials"]
     lines = [f"# Eval run {title_time or ''}".rstrip(), "",
-             f"model: `{run['model']}`, trials per case: {trials}", "",
+             f"model: `{run['model']}`, judge: `{run.get('judge_model', '-')}`, "
+             f"trials per case: {trials}", "",
              "```",
              f"Passed every trial:   {summary['passed_every_trial']}/{summary['cases']} cases",
              f"Passed at least once: {summary['passed_at_least_once']}/{summary['cases']} cases",
              f"All trials:           {summary['runs_passed']}/{summary['runs']}",
-             "```", "",
-             "| # | Case | Passed |", "|---|---|---|"]
+             "```", ""]
+    if summary.get("not_run"):
+        lines += [f"**Stopped early** (the model stopped answering): cases "
+                  f"{summary['not_run']} were not measured.", ""]
+    lines += ["| # | Case | Passed |", "|---|---|---|"]
     for case in run["cases"]:
         mark = "" if case["passed"] == trials else " ❌"
         lines.append(f"| {case['id']} | {case['name']} | {case['passed']}/{trials}{mark} |")

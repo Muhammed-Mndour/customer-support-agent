@@ -43,6 +43,7 @@ from services import conversations as conversation_service  # noqa: E402
 from cases import CASES  # noqa: E402
 from checks import GLOBAL_CHECKS  # noqa: E402
 from report import write_report  # noqa: E402
+import judge  # noqa: E402  (after agent, which loads .env)
 
 TRIALS = 3
 SECONDS_BETWEEN_RUNS = 6    # the free Gemini tier limits requests per minute
@@ -167,9 +168,11 @@ def parse_arguments(arguments):
 def main():
     trials, wanted = parse_arguments(sys.argv[1:])
     cases = [case for case in CASES if not wanted or case["id"] in wanted]
-    print(f"Running {len(cases)} case(s) x {trials} trial(s) with {agent.MODEL} ...\n")
+    print(f"Running {len(cases)} case(s) x {trials} trial(s) with {agent.MODEL} "
+          f"(judge: {judge.JUDGE_MODEL}) ...\n")
 
     results = []
+    stopped_at = None  # the case where the model stopped answering (e.g. the daily limit)
     first_run = True
     for case in cases:
         case_trials = []
@@ -180,7 +183,16 @@ def main():
             record = run_case_with_retries(case)
             failures = grade(case, record)
             record.pop("orders", None)  # the whole store, too long to save; order_changes stays
+            if "error" in record or any("judge model unavailable" in f for f in failures):
+                stopped_at = case["id"]
+                break
             case_trials.append({"passed": not failures, "failures": failures, **record})
+        if stopped_at is not None:
+            # A half-measured case would count as failed for a reason that isn't the
+            # agent's: leave it and every case after it out, and say so.
+            print(f"\nSTOPPED at case #{case['id']}: the model stopped answering "
+                  f"(probably the daily request limit). Cases not measured are left out.")
+            break
 
         passed = sum(trial["passed"] for trial in case_trials)
         print(f"#{case['id']:<3} {case['name']:<55} {passed}/{trials}", flush=True)
@@ -195,17 +207,22 @@ def main():
     every = sum(result["passed"] == trials for result in results)
     once = sum(result["passed"] > 0 for result in results)
     runs = sum(result["passed"] for result in results)
+    measured = {result["id"] for result in results}
+    not_run = [case["id"] for case in cases if case["id"] not in measured]
     summary = {"cases": len(results), "trials": trials,
                "passed_every_trial": every, "passed_at_least_once": once,
-               "runs_passed": runs, "runs": len(results) * trials}
+               "runs_passed": runs, "runs": len(results) * trials,
+               "not_run": not_run}
     print(f"\nPassed every trial:   {every}/{len(results)} cases")
     print(f"Passed at least once: {once}/{len(results)} cases")
     print(f"All trials:           {runs}/{len(results) * trials}")
+    if not_run:
+        print(f"NOT measured:         cases {not_run}")
 
     results_folder = Path(__file__).parent / "results"
     results_folder.mkdir(exist_ok=True)
     path = results_folder / f"run-{datetime.now():%Y%m%d-%H%M%S}.json"
-    path.write_text(json.dumps({"model": agent.MODEL, "summary": summary, "cases": results},
+    path.write_text(json.dumps({"model": agent.MODEL, "judge_model": judge.JUDGE_MODEL, "summary": summary, "cases": results},
                                ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Saved to {path.relative_to(ROOT)}")
     print(f"Report:  {write_report(path).relative_to(ROOT)}")
