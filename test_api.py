@@ -5,8 +5,8 @@ the outside, like Swagger does: log in, send the token, read the status code and
 
 Two things are swapped so it is fast, free and safe to run any time:
 - the model is a fake that replies with what each test tells it to (no Gemini requests);
-- the database is a temporary file, so store.db is not touched, and Postgres is
-  the test database support_test, never support.
+- the database is support_test, refilled with the seed data at the start, never
+  support (the one Swagger and DBeaver use).
 Everything between them is the real code: endpoints, JWT, agent loop, tools.
 
 Run:  python test_api.py
@@ -16,9 +16,7 @@ import base64
 import copy
 import json
 import sys
-import tempfile
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from types import SimpleNamespace
 
 import anthropic
@@ -26,7 +24,6 @@ import httpx
 import jwt
 from fastapi.testclient import TestClient
 
-import db
 import providers
 
 
@@ -67,15 +64,13 @@ def model_is_down():
 # organized inside: the same tests must pass before and after it is split into files.
 model = FakeModel()
 providers.make_client = lambda: model
-temp_folder = tempfile.TemporaryDirectory()
-db.DB_PATH = Path(temp_folder.name) / "test.db"
-db.create_database()
 # Postgres: this process uses support_test, never support (see test_database.py).
 import test_database  # noqa: E402
 test_database.use_test_database()
 test_database.reset()
 import database  # noqa: E402
 import models    # noqa: E402
+from sqlalchemy import text  # noqa: E402
 
 import api   # noqa: E402
 import auth  # noqa: E402
@@ -140,10 +135,8 @@ def refunded(order_id):
 
 
 def count(table):
-    connection = db.get_connection()
-    value = connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
-    connection.close()
-    return value
+    with database.engine.connect() as connection:
+        return connection.execute(text(f"SELECT COUNT(*) FROM {table}")).scalar()
 
 
 NOT_FOUND = (404, {"detail": "Conversation not found"})
@@ -360,7 +353,7 @@ check("Yasmin's history hides the supervisor notes",
       ["My coffee maker arrived broken, refund 1003", "Sent to a supervisor.", "Your refund was rejected.",
        "Refund order 1003 please", "Sent to a supervisor."])
 
-temp_folder.cleanup()
+test_database.reset()  # leave support_test clean for the next run
 passed = sum(results)
-print(f"\n{passed}/{len(results)} checks passed. store.db was not touched.")
+print(f"\n{passed}/{len(results)} checks passed. support was not touched.")
 sys.exit(0 if passed == len(results) else 1)

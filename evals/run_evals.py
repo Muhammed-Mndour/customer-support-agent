@@ -4,8 +4,8 @@ Each case runs several times (trials), because the model doesn't answer the same
 every time. A trial passes when all the case's checks pass (cases.py), plus the
 checks every case gets (checks.GLOBAL_CHECKS).
 
-Each trial starts clean: a new temporary copy of the store data and no conversations or
-approvals left from another run. store.db is never touched.
+Each trial starts clean: the store data refilled in the test database (support_test)
+and no conversations or approvals left from another run. support is never touched.
 
 Run from the project folder:
     python evals/run_evals.py                 all cases, 3 trials each
@@ -16,11 +16,8 @@ Results: printed, saved in evals/results/run-<time>.json, and a readable report
 next to it in run-<time>.md (see report.py).
 """
 
-import contextlib
-import io
 import json
 import sys
-import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
@@ -28,12 +25,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.stdout.reconfigure(encoding="utf-8")
-
-import db  # noqa: E402
-
-# The temporary database must be set before anything opens a connection.
-temp_folder = tempfile.TemporaryDirectory()
-db.DB_PATH = Path(temp_folder.name) / "eval.db"
 
 # Postgres: the evals use support_test, never support (see test_database.py).
 import test_database  # noqa: E402
@@ -80,8 +71,6 @@ agent.run_tool = recording_run_tool  # agent.py calls run_tool by this name
 
 def fresh_start():
     """New store data, no conversations, no approvals, no recorded calls."""
-    with contextlib.redirect_stdout(io.StringIO()):  # create_database prints a message
-        db.create_database()
     test_database.reset()
     conversations._conversations.clear()
     approvals._approvals.clear()
