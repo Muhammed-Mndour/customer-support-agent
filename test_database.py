@@ -66,3 +66,24 @@ def _migrate():
     config = Config(os.path.join(root, "alembic.ini"))
     config.set_main_option("script_location", os.path.join(root, "migrations"))
     command.upgrade(config, "head")
+
+
+def print_table(title, query):
+    """Print the result of a SQL query as a simple aligned table (for test output)."""
+    from sqlalchemy import text
+    from database import engine
+
+    with engine.connect() as connection:
+        result = connection.execute(text(query))
+        headers = list(result.keys())
+        rows = result.fetchall()
+    print(f"\n=== {title} ({len(rows)} rows) ===")
+    if not rows:
+        print("(empty)")
+        return
+    cells = [["-" if value is None else str(value) for value in row] for row in rows]
+    widths = [max(len(h), *(len(line[i]) for line in cells)) for i, h in enumerate(headers)]
+    print("  ".join(h.ljust(w) for h, w in zip(headers, widths)))
+    print("  ".join("-" * w for w in widths))
+    for line in cells:
+        print("  ".join(cell.ljust(w) for cell, w in zip(line, widths)))

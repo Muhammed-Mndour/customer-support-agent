@@ -74,6 +74,8 @@ db.create_database()
 import test_database  # noqa: E402
 test_database.use_test_database()
 test_database.reset()
+import database  # noqa: E402
+import models    # noqa: E402
 
 import api   # noqa: E402
 import auth  # noqa: E402
@@ -132,10 +134,9 @@ def ask_big_refund(token, conversation_id):
 
 
 def refunded(order_id):
-    connection = db.get_connection()
-    value = connection.execute("SELECT refunded FROM orders WHERE id = ?", (order_id,)).fetchone()[0]
-    connection.close()
-    return bool(value)
+    """Read from Postgres (support_test), where the tools now keep the orders."""
+    with database.Session() as session:
+        return session.get(models.Order, order_id).refunded
 
 
 def count(table):

@@ -40,7 +40,11 @@ import test_database  # noqa: E402
 test_database.use_test_database()
 test_database.reset()
 
+from sqlalchemy import select  # noqa: E402
+
 import agent  # noqa: E402
+import database  # noqa: E402
+import models  # noqa: E402
 from repositories.approvals import approvals  # noqa: E402
 from repositories.conversations import conversations  # noqa: E402
 from services import conversations as conversation_service  # noqa: E402
@@ -85,17 +89,15 @@ def fresh_start():
 
 
 def read_orders():
-    connection = db.get_connection()
-    rows = connection.execute("SELECT id, status, refunded FROM orders").fetchall()
-    connection.close()
-    return {row["id"]: {"status": row["status"], "refunded": bool(row["refunded"])} for row in rows}
+    with database.Session() as session:
+        orders = session.scalars(select(models.Order)).all()
+    return {order.id: {"status": order.status, "refunded": order.refunded} for order in orders}
 
 
 def read_tickets():
-    connection = db.get_connection()
-    rows = connection.execute("SELECT customer_id, reason FROM tickets").fetchall()
-    connection.close()
-    return [dict(row) for row in rows]
+    with database.Session() as session:
+        tickets = session.scalars(select(models.Ticket).order_by(models.Ticket.id)).all()
+    return [{"customer_id": ticket.customer_id, "reason": ticket.reason} for ticket in tickets]
 
 
 def run_case(case):
