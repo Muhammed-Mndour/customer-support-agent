@@ -1,5 +1,5 @@
 """Fill PostgreSQL with the fake store's data: customers, orders, their logins and
-the supervisor. The same data as db.py builds in SQLite (the lists are read from it).
+the supervisor. The data itself is the three lists below.
 
     python seed.py        (or: dev seed, which runs the migrations first)
 
@@ -13,8 +13,55 @@ from sqlalchemy import text
 
 from auth import SUPERVISOR_EMAIL, SUPERVISOR_PASSWORD, hash_password
 from database import Session, engine
-from db import CUSTOMERS, ORDERS, USERS
 from models import Base, Customer, Order, User
+
+# --- The fake store's data ---------------------------------------------------------
+
+CUSTOMERS = [
+    (1, "Mohamed Ali", "01012345678"),
+    (2, "Mona Ibrahim", "01098765432"),
+    (3, "Mahmoud Saeed", "01123456789"),
+    (4, "Yasmin Khaled", "01234567890"),
+    (5, "Karim Mostafa", "01555123456"),
+]
+
+# (email, password_hash, role, customer_id): one login for each store customer above.
+# Every password is the test password 12345678, stored only as an argon2 hash (pwdlib).
+# The hashes differ because each has its own random salt.
+# The supervisor isn't here: it's staff, and its email and password come from .env.
+USERS = [
+    ("mohamed@example.com",
+     "$argon2id$v=19$m=65536,t=3,p=4$vAx1gScYUI/OWEt6e9lGEA$uSRrY4H/cl22rb3oZpb5xnT04/W0f//rwyuMD9AjZ24",
+     "customer", 1),
+    ("mona@example.com",
+     "$argon2id$v=19$m=65536,t=3,p=4$IZDkidieLv1kO/nYEv8Dww$1iUvR3rzoxIOmQrQZYEMDcIwNAUNIWzZUQQ0/TGXAXE",
+     "customer", 2),
+    ("mahmoud@example.com",
+     "$argon2id$v=19$m=65536,t=3,p=4$m5i3Y5QPhVRFDWLwxIYiew$bcckJeGn/ubUQQTOrUsRjrhQdx0AM7SNtw252E50Gfk",
+     "customer", 3),
+    ("yasmin@example.com",
+     "$argon2id$v=19$m=65536,t=3,p=4$sSHytlMeMRMenQxMVvJOAA$7Omv7cpqDpDCGbw+9HJKh2CHe4IuI87+neNGTAI7Mn4",
+     "customer", 4),
+    ("karim@example.com",
+     "$argon2id$v=19$m=65536,t=3,p=4$a41u6vLOQnMiHnD/9fLoMg$MX9Xw6s0Un2HlIlUTwROFLDz+HlOIzH7dIpfeW/W140",
+     "customer", 5),
+]
+
+# (id, customer_id, item, amount, status, days_ago_ordered, days_until_delivery)
+# Dates are relative to today, so a delayed order always looks current.
+ORDERS = [
+    (1001, 1, "Wireless Earbuds", 850, "delivered", 30, -24),
+    (1002, 2, "Bed Sheets", 450, "delivered", 25, -19),
+    (1003, 4, "Coffee Maker", 1800, "delivered", 20, -14),
+    (1004, 1, "Desk Lamp", 650, "delayed", 12, 3),
+    (1005, 2, "Air Fryer", 2400, "delayed", 10, 4),
+    (1006, 4, "Laptop Stand", 400, "delayed", 9, 5),
+    (1007, 3, "Running Shoes", 1200, "shipped", 5, 2),
+    (1008, 5, "Smart Watch", 3200, "shipped", 4, 3),
+    (1009, 3, "Backpack", 350, "cancelled", 15, None),
+    (1010, 5, "USB Cable", 120, "cancelled", 14, None),
+]
+
 
 
 def seed():

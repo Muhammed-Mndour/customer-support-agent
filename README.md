@@ -29,7 +29,7 @@ Agent: Your Desk Lamp (order 1004) is delayed because of a stock
 customer  ->  agent loop  <->  model (Claude, Gemini or a local Ollama model)
                   |
                   v
-                tools  ->  database
+                tools  ->  PostgreSQL
                   |
                   +-> refund over 500 EGP: waits for approve / reject
 ```
@@ -40,7 +40,7 @@ customer  ->  agent loop  <->  model (Claude, Gemini or a local Ollama model)
 
 ## HTTP API
 
-A FastAPI server with login. Run `python -m uvicorn api:app` and open `/docs`.
+A FastAPI server with login. Run `dev up` and `dev seed` (see [Database](#database)), then `python -m uvicorn api:app` and open `/docs`.
 
 | Endpoint | Who | What |
 | --- | --- | --- |
@@ -83,9 +83,25 @@ Test accounts: `mohamed`, `mona`, `mahmoud`, `yasmin`, `karim` `@example.com`, p
 - The customer id comes from the token, never from the request or the model. Talk the agent into "I'm customer 4" and every tool still runs as you.
 - Someone else's conversation looks exactly like one that doesn't exist (404).
 - Asking again for a refund that is already waiting returns the same request, so the supervisor sees each order once.
+- Two refund requests, or two supervisor decisions, at the same moment: the database lets only one through.
 - Passwords are stored as argon2 hashes; tokens are signed and expire after 30 minutes.
 
 `401` no or bad token · `403` wrong role · `404` not found, or not yours · `409` already taken or decided · `422` invalid body · `503` model down
+
+## Database
+
+PostgreSQL 17 with pgvector (ready for the RAG step), in Docker. `dev.ps1` wraps the commands:
+
+```bash
+dev up       # start the database (data stays in a Docker volume)
+dev seed     # create/update the tables, then load the fake store data
+dev psql     # open a SQL prompt
+dev down     # stop it
+```
+
+- Tables are SQLAlchemy models (`models.py`); every change goes through an Alembic migration (`migrations/`).
+- Each conversation message is one row, so chats survive a restart, and Gemini's thought signatures are kept with them.
+- Rules the database enforces itself: one account per email (any letter case), at most one pending approval per order, a decision taken only once.
 
 ## Code layout
 
@@ -106,7 +122,7 @@ python test_tools.py   # the tools and their rules, called directly
 python test_api.py     # real requests to every endpoint, with a fake model
 ```
 
-Neither calls a model or needs an API key; copying `.env.example` to `.env` is enough.
+Neither calls a model or needs an API key. They need the database up (`dev up`) and use their own `support_test` database, emptied and refilled on every run, so your data is never touched.
 
 ## Evals
 

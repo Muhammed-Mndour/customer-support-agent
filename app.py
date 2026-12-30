@@ -20,7 +20,7 @@ import streamlit as st
 
 import agent
 from providers import AUTH_ERRORS, MODEL_ERRORS, make_client
-from db import create_database
+from seed import seed
 from tools import REFUND_APPROVAL_LIMIT
 
 st.set_page_config(page_title="Support agent")
@@ -197,12 +197,12 @@ with st.sidebar:
     st.write(f"Max steps per message: {agent.MAX_STEPS}")
     st.write(f"Refunds above {REFUND_APPROVAL_LIMIT} EGP need your approval.")
     if st.button("New conversation and reset data", use_container_width=True, disabled=busy):
-        create_database()
+        seed()
         st.session_state.messages = []
         st.session_state.turns = []
         st.rerun()
-    st.caption("Resetting rebuilds store.db from the seed data, so cancelled orders, "
-               "refunds and tickets from earlier tests are gone.")
+    st.caption("Resetting refills PostgreSQL with the seed data, so cancelled orders, "
+               "refunds, tickets and the API's conversations from earlier tests are gone.")
 
 st.title("Customer support agent")
 

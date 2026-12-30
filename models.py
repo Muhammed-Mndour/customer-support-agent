@@ -4,7 +4,7 @@ Alembic reads these classes to write the migrations (migrations/versions/), and
 the repositories will use them to read and write rows.
 
 Two groups of tables:
-- the fake store: customers, orders, tickets (what db.py builds in SQLite today)
+- the fake store: customers, orders, tickets (filled by seed.py)
 - the app: users, conversations, messages, approvals
 """
 
