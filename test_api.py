@@ -5,7 +5,8 @@ the outside, like Swagger does: log in, send the token, read the status code and
 
 Two things are swapped so it is fast, free and safe to run any time:
 - the model is a fake that replies with what each test tells it to (no Gemini requests);
-- the database is a temporary file, so store.db is not touched.
+- the database is a temporary file, so store.db is not touched, and Postgres is
+  the test database support_test, never support.
 Everything between them is the real code: endpoints, JWT, agent loop, tools.
 
 Run:  python test_api.py
@@ -69,6 +70,10 @@ providers.make_client = lambda: model
 temp_folder = tempfile.TemporaryDirectory()
 db.DB_PATH = Path(temp_folder.name) / "test.db"
 db.create_database()
+# Postgres: this process uses support_test, never support (see test_database.py).
+import test_database  # noqa: E402
+test_database.use_test_database()
+test_database.reset()
 
 import api   # noqa: E402
 import auth  # noqa: E402

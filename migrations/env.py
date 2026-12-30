@@ -28,7 +28,9 @@ if config.config_file_name is not None:
 target_metadata = models.Base.metadata
 
 # The database address comes from .env, never from alembic.ini (it holds the password).
-config.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL"].replace("%", "%%"))
+# database_url() picks TEST_DATABASE_URL during a test run, so tests migrate their own database.
+from database import database_url
+config.set_main_option("sqlalchemy.url", database_url().replace("%", "%%"))
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:

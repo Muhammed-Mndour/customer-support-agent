@@ -7,6 +7,11 @@ The database is reset before and after, so the tests always start from the seed 
 import json
 import sys
 
+# Postgres: this process uses support_test, never support (see test_database.py).
+import test_database  # noqa: E402
+test_database.use_test_database()
+test_database.reset()
+
 from db import create_database, print_table
 from tools import (
     cancel_order,

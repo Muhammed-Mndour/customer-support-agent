@@ -35,6 +35,11 @@ import db  # noqa: E402
 temp_folder = tempfile.TemporaryDirectory()
 db.DB_PATH = Path(temp_folder.name) / "eval.db"
 
+# Postgres: the evals use support_test, never support (see test_database.py).
+import test_database  # noqa: E402
+test_database.use_test_database()
+test_database.reset()
+
 import agent  # noqa: E402
 from repositories.approvals import approvals  # noqa: E402
 from repositories.conversations import conversations  # noqa: E402
@@ -73,6 +78,7 @@ def fresh_start():
     """New store data, no conversations, no approvals, no recorded calls."""
     with contextlib.redirect_stdout(io.StringIO()):  # create_database prints a message
         db.create_database()
+    test_database.reset()
     conversations._conversations.clear()
     approvals._approvals.clear()
     tool_calls.clear()
