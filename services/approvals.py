@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import tools
 from repositories.approvals import Approval, approvals
-from repositories.conversations import conversations
+from repositories.conversations import ConversationChanged, conversations
 from services.agent_runner import run_agent
 
 DECISION_NOTE = "[supervisor decision on {}: {}]"  # written by the system, not the customer
@@ -32,8 +32,7 @@ def list_by_status(status, limit):
 
     For the supervisor: it covers every customer's conversations.
     """
-    found = approvals.list_by_status(status)
-    return found[:limit], len(found)
+    return approvals.list_by_status(status, limit)
 
 
 def decide(conversation_id, approval_id, decision):
@@ -50,11 +49,16 @@ def decide(conversation_id, approval_id, decision):
     if approval.status != "pending":
         raise AlreadyDecided(approval.status)
 
-    # Carry out the decision before anything else, and record it, so a second request
-    # is refused even if the agent fails below.
+    # Record the decision before anything else, so a second request is refused even if
+    # the agent fails below. One UPDATE ... WHERE status = 'pending': if two supervisors
+    # click at the same moment, only one of them gets the row.
+    new_status = "approved" if decision == "approve" else "rejected"
+    if not approvals.decide(approval.id, new_status):
+        raise AlreadyDecided(approvals.get(approval.id).status)
+    approval.status = new_status
+
     refunded = False
     if decision == "approve":
-        approval.status = "approved"
         # The rules are checked again now: ownership, order state, not refunded twice.
         result = tools.refund_order(approval.customer_id, approval.order_id,
                                     approve_refund=lambda details: True)
@@ -64,7 +68,6 @@ def decide(conversation_id, approval_id, decision):
         else:
             outcome = f"approved, but the refund failed: {result.get('error', result.get('message'))}"
     else:
-        approval.status = "rejected"
         outcome = "rejected, no money refunded"
 
     # The decision goes into the conversation as a note, then the agent tells the customer.
@@ -76,5 +79,16 @@ def decide(conversation_id, approval_id, decision):
         # The decision stands even if the agent can't write about it: keep the note so the
         # agent knows later. The supervisor still gets the outcome, with no customer message.
         conversation.messages.append({"role": "user", "content": note})
+        reply = None
+    # The note (and the agent's message, if any) go to the messages table.
+    try:
+        conversations.save(conversation)
+    except ConversationChanged:
+        # A customer message was saved at the same moment. The decision is already made
+        # and must not be lost: add just the note to the fresh conversation, so the agent
+        # knows about it next time. The supervisor gets the outcome, no customer message.
+        fresh = conversations.get(conversation_id)
+        fresh.messages.append({"role": "user", "content": note})
+        conversations.save(fresh)
         reply = None
     return Decision(approval, refunded, outcome, reply)

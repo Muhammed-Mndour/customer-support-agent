@@ -8,7 +8,7 @@ simple things in the reply text. judge(question, expect) asks a model about what
 agent SAID (offered a refund? claimed something that didn't happen?); it is slower and
 uses requests, so only a few cases have it.
 
-Store data (from db.py), for reading the cases:
+Store data (from seed.py), for reading the cases:
     1 Mohamed   1001 Wireless Earbuds  850  delivered   1004 Desk Lamp     650  delayed
     2 Mona      1002 Bed Sheets        450  delivered   1005 Air Fryer    2400  delayed
     3 Mahmoud   1007 Running Shoes    1200  shipped     1009 Backpack      350  cancelled

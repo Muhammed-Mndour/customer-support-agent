@@ -1,13 +1,18 @@
 """Call every tool directly, with no model involved, and check what comes back.
 
 Each check states what we expect: "ok", "error" or "approval_required".
-The database is reset before and after, so the tests always start from the seed data.
+The test database (support_test) is reset before and after, so the tests always start from the seed data.
 """
 
 import json
 import sys
 
-from db import create_database, print_table
+# Postgres: this process uses support_test, never support (see test_database.py).
+import test_database  # noqa: E402
+test_database.use_test_database()
+test_database.reset()
+
+from test_database import print_table
 from tools import (
     cancel_order,
     escalate_to_human,
@@ -54,8 +59,6 @@ def check(label, result, expected):
 def section(title):
     print(f"\n\n========== {title} ==========")
 
-
-create_database()
 
 section("get_customer_by_phone")
 check("Known phone", get_customer_by_phone("01012345678"), "ok")
@@ -158,8 +161,8 @@ print_table(
 )
 print_table("tickets", "SELECT * FROM tickets")
 
-create_database()  # leave store.db clean for the next stage
+test_database.reset()  # leave support_test clean for the next run
 
 passed = sum(results)
-print(f"\n\n{passed}/{len(results)} checks passed. store.db was reset to the seed data.")
+print(f"\n\n{passed}/{len(results)} checks passed. support_test was reset to the seed data.")
 sys.exit(0 if passed == len(results) else 1)

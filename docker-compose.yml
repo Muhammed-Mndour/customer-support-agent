@@ -1,0 +1,25 @@
+# The project's PostgreSQL (with pgvector) for local development.
+# Start it with:  .\dev.ps1 up      (or: docker compose up -d)
+# Settings come from .env: POSTGRES_PASSWORD must be set there.
+
+services:
+  db:
+    image: pgvector/pgvector:pg17          # Postgres 17 with the pgvector extension inside
+    container_name: support-db
+    environment:
+      POSTGRES_USER: support
+      POSTGRES_DB: support
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"              # reachable from this laptop only
+    volumes:
+      - db-data:/var/lib/postgresql/data   # the data lives here, outside the container
+    healthcheck:                           # "healthy" once Postgres accepts connections
+      test: ["CMD-SHELL", "pg_isready -U support -d support"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  db-data:

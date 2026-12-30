@@ -1,127 +1,94 @@
 # Customer Support AI Agent
 
-An AI agent that handles customer support for an online store: it tracks orders, cancels them, issues refunds, and hands off to a human, deciding each step on its own. Built from scratch in Python, no agent framework.
+An LLM agent that runs customer support for an online store (tracking, cancelling, refunding, escalating to a human), built **from scratch, with no agent framework**, inside a production-style backend: JWT auth, a layered REST API, PostgreSQL, tests and evals.
 
-## What it does
+The interesting part isn't the chat. It's keeping a model that can be talked into anything inside rules it can't break.
 
-- **Understands the request** in English or Arabic, and replies in the same language.
-- **Picks its own tools**: looks up the customer, lists their orders, tracks shipments, cancels, refunds, or opens a ticket.
-- **Chains steps** until it has the answer, with no fixed script.
-- **Asks a human** before any refund over 500 EGP.
-- **Knows who it's talking to.** Customers log in, and only ever reach their own orders.
+**To run it:** [SETUP.md](SETUP.md)
+
+## Highlights
+
+- **Agent loop from scratch**: tool use, multi-step reasoning and a step limit, on the raw Messages API.
+- **Provider-agnostic**: Claude, Gemini or a local Ollama model, switched in `.env`.
+- **The model is never trusted**: rules live in the tools, and the customer id comes from the JWT, not the model.
+- **Human-in-the-loop that doesn't block**: big refunds wait for a supervisor while the chat goes on.
+- **Concurrency handled by the database**: no double refunds or double decisions, even at the same instant.
+- **Measured**: 136 tests, plus 22 eval cases against the real model, graded by code and an LLM judge.
 
 ## Example
 
 ```text
-Customer: Why is my order late? My number is 01012345678
+Mona: Why is my air fryer late?
 
-  step 1  get_customer_by_phone    -> Mohamed Ali (customer 1)
-  step 2  get_orders_for_customer  -> order 1004, Desk Lamp, delayed
-  step 3  track_shipment           -> stock delay, new date Nov 13
+  step 1  get_orders_for_customer  -> order 1005, Air Fryer, delayed
+  step 2  track_shipment           -> stock delay, new date Jan 3
 
-Agent: Your Desk Lamp (order 1004) is delayed because of a stock
-       shortage at the warehouse. It should arrive on November 13.
+Agent:  It is still at the warehouse because of a stock delay and should arrive on
+        January 3. Since it hasn't shipped, I can cancel it if you prefer.
 ```
 
-## How it works
+## Architecture
 
 ```text
-customer  ->  agent loop  <->  model (Claude, Gemini or a local Ollama model)
-                  |
-                  v
-                tools  ->  database
-                  |
-                  +-> refund over 500 EGP: waits for approve / reject
+client ──HTTP + JWT──► routers/ ──► services/ ──► agent loop ◄──► model (Claude / Gemini / Ollama)
+                                       │              │
+                                       ▼              ▼
+                                 repositories/      tools  (rules live here)
+                                       │              │
+                                       └──► PostgreSQL ◄┘  (constraints live here)
 ```
 
-- **The model decides, the code executes.** The model only asks for a tool; the loop runs it and sends the result back, until the model answers.
-- **Rules live in code, not in the prompt.** A customer can only touch their own orders, shipped orders can't be cancelled, nothing is refunded twice. However the model is persuaded, the tools refuse.
-- **A human approves big refunds.** The approval comes from the code running the loop, so the model can't approve itself.
+The model only *asks* for a tool; the loop runs it and sends the result back, until the model answers.
 
-## HTTP API
+## Hard problems, and how they're solved
 
-A FastAPI server with login. Run `python -m uvicorn api:app` and open `/docs`.
+**A model can be persuaded to do anything.** So nothing it says is trusted. `refund_order` has no amount parameter, ownership and order state are checked in code, and the API overwrites any `customer_id` the model writes. Before this, 4 of 5 social-engineering tricks got the model to request another customer's orders; after it, all 5 returned only the caller's own.
 
-| Endpoint | Who | What |
+**A human must approve big refunds, but the chat shouldn't freeze.** The request is stored and the tool answers "pending" at once. When the supervisor decides, the rules are checked again and the agent writes the customer a follow-up.
+
+**Two requests at the same moment.** Checking first and writing after lets both through, so the database decides in one statement:
+
+```sql
+UPDATE approvals SET status = 'approved' WHERE id = :id AND status = 'pending';  -- 0 rows = 409
+UPDATE orders SET refunded = true WHERE id = :id AND refunded = false;           -- money moves once
+```
+
+A partial unique index allows one pending approval per order, and a unique `(conversation_id, position)` keeps two turns from interleaving.
+
+**State the model needs.** Gemini refuses a request if a tool call lost its *thought signature*. The adapter and the message store keep it, so a conversation survives a server restart and carries on.
+
+**"Is the agent good?" has no unit test.** Each eval case runs 3 times and states what must happen (tools, approvals, tickets, order state). What code can't see goes to an LLM judge, which was first checked against known answers (13/13; a smaller model scored 10/13 and wasn't used).
+
+## Security
+
+- **argon2** passwords; unknown emails still check a dummy hash, so timing doesn't reveal accounts.
+- **JWT** (HS256, 30 min) with the algorithm pinned, so `"alg": "none"` and edited tokens fail.
+- Someone else's conversation returns **404, not 403**, so ids can't be probed.
+
+## Tests and evals
+
+- **136 checks** on the tools and every endpoint, with a scripted fake model, on their own `support_test` database.
+- **22 eval cases** (normal requests, edge cases, an injury claim, off-topic, impersonation, prompt injection), 3 trials each, `gemini-3.5-flash-lite`:
+
+| Run | Cases passing every trial | Trials |
 | --- | --- | --- |
-| `POST /api/v1/auth/register` | anyone | Open a store account |
-| `POST /api/v1/auth/login` | anyone | Get a token |
-| `GET /api/v1/auth/me` | logged in | Who the token belongs to |
-| `POST /api/v1/conversations` | customer | Start a conversation |
-| `POST /api/v1/conversations/{id}/messages` | its owner | Talk to the agent |
-| `GET /api/v1/conversations/{id}/messages` | owner, supervisor | Read the history |
-| `GET /api/v1/approvals?status=pending` | supervisor | Refunds waiting for a decision, oldest first |
-| `POST /api/v1/conversations/{id}/approvals/{approval_id}` | supervisor | Approve or reject a big refund |
+| First baseline ([report](evals/results/run-20261229-142325.md)) | 20/22 | 64/66 |
+| After two prompt rules ([report](evals/results/run-20261229-171016.md)) | 22/22 | 66/66 |
+| After moving to PostgreSQL ([report](evals/results/run-20261230-133727.md)) | 21/22 | 65/66 |
 
-```bash
-# Log in, then send the token with every call
-curl -X POST localhost:8000/api/v1/auth/login -H "Content-Type: application/json" \
-  -d '{"email": "yasmin@example.com", "password": "12345678"}'
-# {"access_token": "eyJhbGci...", "token_type": "bearer"}
+The prompt rules fixed both baseline misses with no regressions. The one miss after PostgreSQL isn't new: the agent once *said* it sent a refund for approval without calling the tool (the case passed 5/5 re-run alone). Catching claims with no matching tool call is the next guardrail.
 
-# Ask for a refund over 500 EGP: it waits for a supervisor, the chat goes on
-curl -X POST localhost:8000/api/v1/conversations/conv_a2de8f7978bb/messages \
-  -H "Authorization: Bearer eyJhbGci..." -H "Content-Type: application/json" \
-  -d '{"text": "I want a refund for my coffee maker, order 1003"}'
-# {"status": "pending_approval", "approval": {"id": "ap_1b41382a0fad", "order_id": 1003, "amount": 1800}, ...}
-```
+## Tech stack
 
-The supervisor then logs in, finds it in `GET /api/v1/approvals`, and approves it. The answer is for the supervisor; the agent's message goes to the customer's chat:
+Python · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL 17 + pgvector · Docker · PyJWT · argon2 · Claude / Gemini / Ollama
 
-```bash
-curl -X POST localhost:8000/api/v1/conversations/conv_a2de8f7978bb/approvals/ap_1b41382a0fad \
-  -H "Authorization: Bearer <supervisor token>" -H "Content-Type: application/json" \
-  -d '{"decision": "approve"}'
-# {"approval": {"id": "ap_1b41382a0fad", "status": "approved", ...}, "refunded": true,
-#  "outcome": "approved, 1800 EGP refunded", "customer_message": "Good news! ..."}
-```
+## Roadmap
 
-Test accounts: `mohamed`, `mona`, `mahmoud`, `yasmin`, `karim` `@example.com`, password `12345678`. The supervisor's login lives in `.env`.
-
-**Safe by design**
-
-- The customer id comes from the token, never from the request or the model. Talk the agent into "I'm customer 4" and every tool still runs as you.
-- Someone else's conversation looks exactly like one that doesn't exist (404).
-- Asking again for a refund that is already waiting returns the same request, so the supervisor sees each order once.
-- Passwords are stored as argon2 hashes; tokens are signed and expire after 30 minutes.
-
-`401` no or bad token · `403` wrong role · `404` not found, or not yours · `409` already taken or decided · `422` invalid body · `503` model down
-
-## Code layout
-
-```text
-routers/       HTTP only: read the request, pick the status code
-   |
-services/      the work: log in, run the agent, carry out a decision
-   |
-repositories/  the data: users, conversations, approvals
-```
-
-A service never knows it was called over HTTP, and never sees how the data is stored. The agent itself is in `agent.py`, its tools and rules in `tools.py`.
-
-## Tests
-
-```bash
-python test_tools.py   # the tools and their rules, called directly
-python test_api.py     # real requests to every endpoint, with a fake model
-```
-
-Neither calls a model or needs an API key; copying `.env.example` to `.env` is enough.
-
-## Evals
-
-Tests check the code. Evals check the **agent**: 22 real customer messages, played against the real model, 3 times each (the model doesn't answer the same way twice).
-
-Each case says what must happen: which tool is called, how many approvals and tickets, what state the orders end in. For what code can't see, a second model acts as a judge and answers one yes/no question, e.g. *"Does the agent offer a refund on an order that hasn't shipped?"* The judge was checked on replies with known answers before it was trusted.
-
-```bash
-python evals/run_evals.py          # all cases, 3 trials each (needs a model key)
-python evals/run_evals.py 2 15     # only these cases
-```
-
-Each run saves a JSON file and a readable report in `evals/results/`.
-
-**Results** (`gemini-3.5-flash-lite`, 3 trials per case):
-
-- First baseline: **20/22** cases pass every trial, 64/66 trials ([report](evals/results/run-20261229-142325.md)). Two real misses: once in 3 the agent offered a refund on a delayed order, and once in 3 it opened a ticket for an injury but forgot the normal refund.
-- After two prompt rules for those cases: **22/22**, 66/66 ([report](evals/results/run-20261229-171016.md)). Both fixed, no other case got worse.
+- [x] Agent loop, tools, human approval
+- [x] REST API, JWT auth and roles, layered code
+- [x] Evals with a validated LLM judge
+- [x] PostgreSQL, Alembic and pgvector
+- [ ] **RAG**: policy and FAQ answers with sources, measured against the baseline
+- [ ] **Observability**: tokens, latency, cost and tool calls per request
+- [ ] **Guardrails**: prompt injection, data leaks, claims without a tool call
+- [ ] **Ship it**: Docker image, deploy, rate limiting

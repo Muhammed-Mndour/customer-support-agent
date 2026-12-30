@@ -31,7 +31,7 @@ def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(
     except auth.InvalidToken:                                 # edited, expired, forged, junk
         raise unauthorized()
     # The token is valid for 30 minutes, but the account may be gone by then
-    # (store.db rebuilt, account closed), so load it fresh from the table.
+    # (database reseeded, account closed), so load it fresh from the table.
     user = users.get(claims["user_id"])
     if user is None:
         raise unauthorized()

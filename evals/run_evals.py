@@ -4,8 +4,8 @@ Each case runs several times (trials), because the model doesn't answer the same
 every time. A trial passes when all the case's checks pass (cases.py), plus the
 checks every case gets (checks.GLOBAL_CHECKS).
 
-Each trial starts clean: a new temporary copy of the store data and no conversations or
-approvals left from another run. store.db is never touched.
+Each trial starts clean: the store data refilled in the test database (support_test)
+and no conversations or approvals left from another run. support is never touched.
 
 Run from the project folder:
     python evals/run_evals.py                 all cases, 3 trials each
@@ -16,11 +16,8 @@ Results: printed, saved in evals/results/run-<time>.json, and a readable report
 next to it in run-<time>.md (see report.py).
 """
 
-import contextlib
-import io
 import json
 import sys
-import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
@@ -29,15 +26,16 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.stdout.reconfigure(encoding="utf-8")
 
-import db  # noqa: E402
+# Postgres: the evals use support_test, never support (see test_database.py).
+import test_database  # noqa: E402
+test_database.use_test_database()
+test_database.reset()
 
-# The temporary database must be set before anything opens a connection.
-temp_folder = tempfile.TemporaryDirectory()
-db.DB_PATH = Path(temp_folder.name) / "eval.db"
+from sqlalchemy import select  # noqa: E402
 
 import agent  # noqa: E402
-from repositories.approvals import approvals  # noqa: E402
-from repositories.conversations import conversations  # noqa: E402
+import database  # noqa: E402
+import models  # noqa: E402
 from services import conversations as conversation_service  # noqa: E402
 
 from cases import CASES  # noqa: E402
@@ -70,26 +68,29 @@ agent.run_tool = recording_run_tool  # agent.py calls run_tool by this name
 # --- One case -------------------------------------------------------------------------
 
 def fresh_start():
-    """New store data, no conversations, no approvals, no recorded calls."""
-    with contextlib.redirect_stdout(io.StringIO()):  # create_database prints a message
-        db.create_database()
-    conversations._conversations.clear()
-    approvals._approvals.clear()
+    """New store data, no conversations (the reset empties every table), no
+    approvals, no recorded calls."""
+    test_database.reset()
     tool_calls.clear()
 
 
 def read_orders():
-    connection = db.get_connection()
-    rows = connection.execute("SELECT id, status, refunded FROM orders").fetchall()
-    connection.close()
-    return {row["id"]: {"status": row["status"], "refunded": bool(row["refunded"])} for row in rows}
+    with database.Session() as session:
+        orders = session.scalars(select(models.Order)).all()
+    return {order.id: {"status": order.status, "refunded": order.refunded} for order in orders}
+
+
+def read_approvals():
+    with database.Session() as session:
+        rows = session.scalars(select(models.Approval).order_by(models.Approval.created_at)).all()
+    return [{"id": a.id, "order_id": a.order_id, "amount": a.amount, "status": a.status}
+            for a in rows]
 
 
 def read_tickets():
-    connection = db.get_connection()
-    rows = connection.execute("SELECT customer_id, reason FROM tickets").fetchall()
-    connection.close()
-    return [dict(row) for row in rows]
+    with database.Session() as session:
+        tickets = session.scalars(select(models.Ticket).order_by(models.Ticket.id)).all()
+    return [{"customer_id": ticket.customer_id, "reason": ticket.reason} for ticket in tickets]
 
 
 def run_case(case):
@@ -106,8 +107,7 @@ def run_case(case):
     return {
         "turns": turns,
         "tool_calls": list(tool_calls),
-        "approvals": [{"id": a.id, "order_id": a.order_id, "amount": a.amount, "status": a.status}
-                      for a in approvals._approvals.values()],
+        "approvals": read_approvals(),
         "tickets": read_tickets(),
         "orders": orders_after,
         "order_changes": [{"order_id": order_id, "before": orders_before[order_id],

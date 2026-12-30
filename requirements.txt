@@ -6,3 +6,6 @@ PyJWT>=2.15.1      # login tokens (auth.py)
 streamlit>=1.67.0  # only for the web page (app.py)
 fastapi>=0.165.0   # the HTTP API (api.py)
 uvicorn>=0.54.0    # runs the API server
+SQLAlchemy>=2.1.10 # tables as Python classes (models.py)
+alembic>=1.20.1    # database migrations (migrations/)
+psycopg[binary]>=3.3.9  # the PostgreSQL driver
