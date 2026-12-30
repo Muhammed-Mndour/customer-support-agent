@@ -402,6 +402,41 @@ check("Two saves of the same position: the second is refused", outcome, "refused
 check("  ...and only the first one is in the table",
       [row.content["content"] for row in rows(signed)[-1:]], ["first"])
 
+from repositories.approvals import approvals  # noqa: E402
+
+stored = {row.id: row.status for row in approvals.list_by_status("approved", 10)[0]}
+check("The approved request is a row in the approvals table", stored, {second: "approved"})
+
+# Two refund requests for the same order at once: only ONE pending row may exist.
+one, made_one = approvals.create_or_get_pending(signed, 2, 1008, 300)
+two, made_two = approvals.create_or_get_pending(signed, 2, 1008, 300)
+check("Asking twice for the same order: one request, the second gets the first",
+      (made_one, made_two, two.id == one.id), (True, False, True))
+try:
+    with database.Session.begin() as session:  # skip the check, go straight to the table
+        session.add(models.Approval(id="ap_sneaky", conversation_id=signed, customer_id=2,
+                                    order_id=1008, amount=300))
+    outcome = "inserted"
+except Exception as error:
+    outcome = type(error).__name__
+check("  ...even a direct INSERT of a 2nd pending row is refused by the table",
+      outcome, "IntegrityError")
+
+# The race itself: the second request checked "nothing pending" before the first one
+# was written, so it reaches the INSERT. The table refuses it, and it gets the first.
+real_find_pending = approvals.find_pending
+answers = iter([None])  # the first lookup (the check) sees nothing, as in the race
+approvals.find_pending = lambda order_id: next(answers, None) or real_find_pending(order_id)
+three, made_three = approvals.create_or_get_pending(signed, 2, 1008, 300)
+approvals.find_pending = real_find_pending
+check("  ...even when both passed the check: the INSERT is refused, the first is returned",
+      (made_three, three.id == one.id), (False, True))
+
+# Two supervisors decide at the same moment: one UPDATE ... WHERE status = 'pending' wins.
+check("Deciding a pending request: this call wins", approvals.decide(one.id, "rejected"), True)
+check("Deciding it again: refused, it is no longer pending", approvals.decide(one.id, "approved"), False)
+check("  ...and the first decision stands", approvals.get(one.id).status, "rejected")
+
 test_database.reset()  # leave support_test clean for the next run
 passed = sum(results)
 print(f"\n{passed}/{len(results)} checks passed. support was not touched.")

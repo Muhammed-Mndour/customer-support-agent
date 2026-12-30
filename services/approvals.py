@@ -32,8 +32,7 @@ def list_by_status(status, limit):
 
     For the supervisor: it covers every customer's conversations.
     """
-    found = approvals.list_by_status(status)
-    return found[:limit], len(found)
+    return approvals.list_by_status(status, limit)
 
 
 def decide(conversation_id, approval_id, decision):
@@ -50,11 +49,16 @@ def decide(conversation_id, approval_id, decision):
     if approval.status != "pending":
         raise AlreadyDecided(approval.status)
 
-    # Carry out the decision before anything else, and record it, so a second request
-    # is refused even if the agent fails below.
+    # Record the decision before anything else, so a second request is refused even if
+    # the agent fails below. One UPDATE ... WHERE status = 'pending': if two supervisors
+    # click at the same moment, only one of them gets the row.
+    new_status = "approved" if decision == "approve" else "rejected"
+    if not approvals.decide(approval.id, new_status):
+        raise AlreadyDecided(approvals.get(approval.id).status)
+    approval.status = new_status
+
     refunded = False
     if decision == "approve":
-        approval.status = "approved"
         # The rules are checked again now: ownership, order state, not refunded twice.
         result = tools.refund_order(approval.customer_id, approval.order_id,
                                     approve_refund=lambda details: True)
@@ -64,7 +68,6 @@ def decide(conversation_id, approval_id, decision):
         else:
             outcome = f"approved, but the refund failed: {result.get('error', result.get('message'))}"
     else:
-        approval.status = "rejected"
         outcome = "rejected, no money refunded"
 
     # The decision goes into the conversation as a note, then the agent tells the customer.

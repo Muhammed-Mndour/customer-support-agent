@@ -36,7 +36,6 @@ from sqlalchemy import select  # noqa: E402
 import agent  # noqa: E402
 import database  # noqa: E402
 import models  # noqa: E402
-from repositories.approvals import approvals  # noqa: E402
 from services import conversations as conversation_service  # noqa: E402
 
 from cases import CASES  # noqa: E402
@@ -72,7 +71,6 @@ def fresh_start():
     """New store data, no conversations (the reset empties every table), no
     approvals, no recorded calls."""
     test_database.reset()
-    approvals._approvals.clear()
     tool_calls.clear()
 
 
@@ -80,6 +78,13 @@ def read_orders():
     with database.Session() as session:
         orders = session.scalars(select(models.Order)).all()
     return {order.id: {"status": order.status, "refunded": order.refunded} for order in orders}
+
+
+def read_approvals():
+    with database.Session() as session:
+        rows = session.scalars(select(models.Approval).order_by(models.Approval.created_at)).all()
+    return [{"id": a.id, "order_id": a.order_id, "amount": a.amount, "status": a.status}
+            for a in rows]
 
 
 def read_tickets():
@@ -102,8 +107,7 @@ def run_case(case):
     return {
         "turns": turns,
         "tool_calls": list(tool_calls),
-        "approvals": [{"id": a.id, "order_id": a.order_id, "amount": a.amount, "status": a.status}
-                      for a in approvals._approvals.values()],
+        "approvals": read_approvals(),
         "tickets": read_tickets(),
         "orders": orders_after,
         "order_changes": [{"order_id": order_id, "before": orders_before[order_id],

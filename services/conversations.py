@@ -51,10 +51,9 @@ def send_message(conversation_id, customer_id, text):
         # Asking again for an order that is already waiting returns the same request,
         # so the supervisor sees each order once (idempotent, like PUT). Once it is
         # decided, a new request can be made.
-        approval = approvals.find_pending(details["order_id"])
-        if approval is None:
-            approval = approvals.create(conversation.id, conversation.customer_id,
-                                        details["order_id"], details["amount_egp"])
+        approval, is_new = approvals.create_or_get_pending(
+            conversation.id, conversation.customer_id, details["order_id"], details["amount_egp"])
+        if is_new:
             created.append(approval)
         sent.append(approval)
         return approval.id
