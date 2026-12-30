@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import tools
 from repositories.approvals import Approval, approvals
-from repositories.conversations import conversations
+from repositories.conversations import ConversationChanged, conversations
 from services.agent_runner import run_agent
 
 DECISION_NOTE = "[supervisor decision on {}: {}]"  # written by the system, not the customer
@@ -76,5 +76,16 @@ def decide(conversation_id, approval_id, decision):
         # The decision stands even if the agent can't write about it: keep the note so the
         # agent knows later. The supervisor still gets the outcome, with no customer message.
         conversation.messages.append({"role": "user", "content": note})
+        reply = None
+    # The note (and the agent's message, if any) go to the messages table.
+    try:
+        conversations.save(conversation)
+    except ConversationChanged:
+        # A customer message was saved at the same moment. The decision is already made
+        # and must not be lost: add just the note to the fresh conversation, so the agent
+        # knows about it next time. The supervisor gets the outcome, no customer message.
+        fresh = conversations.get(conversation_id)
+        fresh.messages.append({"role": "user", "content": note})
+        conversations.save(fresh)
         reply = None
     return Decision(approval, refunded, outcome, reply)

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from repositories.approvals import Approval, approvals
-from repositories.conversations import conversations
+from repositories.conversations import ConversationChanged, conversations
 from services.agent_runner import run_agent
 
 
@@ -16,6 +16,11 @@ class ConversationNotFound(Exception):
 
 class ModelUnavailable(Exception):
     """The model itself couldn't be reached: our dependency is down, not the request."""
+
+
+# Raised by send_message too: another message to the same conversation was answered
+# at the same time, so this turn wasn't saved. Re-exported for the router.
+ConversationChanged = ConversationChanged
 
 
 @dataclass
@@ -54,8 +59,8 @@ def send_message(conversation_id, customer_id, text):
         sent.append(approval)
         return approval.id
 
-    # The agent loop adds its tool calls and answer to this same list, and the list
-    # lives inside the stored conversation, so they are saved without another call.
+    # The agent loop adds its tool calls and answer to this same list; save() below
+    # writes the new ones to the messages table.
     # Tell the model who is writing, so it doesn't have to ask for a phone number.
     # The id is the conversation's owner, which came from the login token.
     conversation.messages.append({"role": "user",
@@ -67,6 +72,14 @@ def send_message(conversation_id, customer_id, text):
         # waiting from an earlier turn stays.
         for approval in created:
             approvals.delete(approval.id)
+    # Write this turn's messages (none if it was undone). If another request wrote to
+    # the conversation meanwhile, this turn is dropped like a failed one.
+    try:
+        conversations.save(conversation)
+    except ConversationChanged:
+        for approval in created:
+            approvals.delete(approval.id)
+        raise
     if result == "unavailable":
         raise ModelUnavailable()
     if result == "failed":

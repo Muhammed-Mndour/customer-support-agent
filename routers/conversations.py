@@ -28,6 +28,9 @@ def send_message(conversation_id: str, message: MessageIn,
         raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
     except conversation_service.ModelUnavailable:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The model is not available right now")
+    except conversation_service.ConversationChanged:
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            "The conversation changed while this message was answered; send it again")
 
     approval = None
     if reply.approval:

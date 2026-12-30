@@ -37,7 +37,6 @@ import agent  # noqa: E402
 import database  # noqa: E402
 import models  # noqa: E402
 from repositories.approvals import approvals  # noqa: E402
-from repositories.conversations import conversations  # noqa: E402
 from services import conversations as conversation_service  # noqa: E402
 
 from cases import CASES  # noqa: E402
@@ -70,9 +69,9 @@ agent.run_tool = recording_run_tool  # agent.py calls run_tool by this name
 # --- One case -------------------------------------------------------------------------
 
 def fresh_start():
-    """New store data, no conversations, no approvals, no recorded calls."""
+    """New store data, no conversations (the reset empties every table), no
+    approvals, no recorded calls."""
     test_database.reset()
-    conversations._conversations.clear()
     approvals._approvals.clear()
     tool_calls.clear()
 

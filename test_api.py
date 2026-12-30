@@ -353,6 +353,55 @@ check("Yasmin's history hides the supervisor notes",
       ["My coffee maker arrived broken, refund 1003", "Sent to a supervisor.", "Your refund was rejected.",
        "Refund order 1003 please", "Sent to a supervisor."])
 
+section("Stored in PostgreSQL")
+from repositories.conversations import ConversationChanged, conversations  # noqa: E402
+
+
+def rows(conversation_id):
+    """The conversation's message rows straight from the table: (position, content)."""
+    with database.engine.connect() as connection:
+        return connection.execute(text(
+            "SELECT position, content FROM messages WHERE conversation_id = :id ORDER BY position"),
+            {"id": conversation_id}).all()
+
+
+# Mona's 3 turns: (user, tool call, tool result, answer) + (user, answer) + 4 again.
+check("Every message of Mona's chat is a row, positions 0..9",
+      [row.position for row in rows(monas)], list(range(10)))
+check("A customer message is stored as written, with the tag",
+      rows(monas)[0].content, {"role": "user", "content": "[customer_id: 2]\nWhere is my air fryer?"})
+check("Failed turns left no rows behind", rows(broken), [])
+check("Loading it again gives the same messages",
+      len(conversations.get(monas).messages), 10)
+
+# Gemini's thought signature must come back on the next request, or Gemini refuses it.
+signed = new_conversation(mona)
+tool_call = SimpleNamespace(type="tool_use", id="call_9", name="track_shipment",
+                            input={"customer_id": 2, "order_id": 1005},
+                            extra_content={"google": {"thought_signature": "sig-123"}})
+send(mona, signed, "Track 1005", SimpleNamespace(stop_reason="tool_use", content=[tool_call]),
+     says("On its way."))
+send(mona, signed, "Thanks", says("Welcome."))
+sent_back = model.requests[-1][1]["content"][0]  # the tool call, loaded from the table
+check("The thought signature is saved and sent back to the model",
+      (sent_back.get("name"), sent_back.get("extra_content")),
+      ("track_shipment", {"google": {"thought_signature": "sig-123"}}))
+
+# Two messages to the same conversation at the same moment: both loaded 4 messages,
+# both want position 4. The unique rule lets one in and refuses the other.
+first, second_copy = conversations.get(signed), conversations.get(signed)
+first.messages.append({"role": "user", "content": "first"})
+second_copy.messages.append({"role": "user", "content": "second"})
+conversations.save(first)
+try:
+    conversations.save(second_copy)
+    outcome = "saved twice"
+except ConversationChanged:
+    outcome = "refused"
+check("Two saves of the same position: the second is refused", outcome, "refused")
+check("  ...and only the first one is in the table",
+      [row.content["content"] for row in rows(signed)[-1:]], ["first"])
+
 test_database.reset()  # leave support_test clean for the next run
 passed = sum(results)
 print(f"\n{passed}/{len(results)} checks passed. support was not touched.")
