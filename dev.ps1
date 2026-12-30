@@ -4,11 +4,12 @@
 #   .\dev.ps1 logs    follow Postgres logs (Ctrl+C to stop watching)
 #   .\dev.ps1 psql    open a SQL prompt inside the database (\q to leave)
 #   .\dev.ps1 status  is it running?
+#   .\dev.ps1 seed    create/update the tables, then reset them to the fake store data
 #   .\dev.ps1 help    list these commands
 
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("up", "down", "logs", "psql", "status", "help")]
+    [ValidateSet("up", "down", "logs", "psql", "status", "seed", "help")]
     [string]$Command = "help"
 )
 
@@ -19,6 +20,7 @@ if ($Command -eq "help") {
 dev up      start Postgres in the background and wait until it answers
 dev down    stop it (the data stays in the volume)
 dev status  is it running?
+dev seed    create/update the tables (alembic), then reset them to the fake store data
 dev logs    follow Postgres logs (Ctrl+C to stop watching)
 dev psql    open a SQL prompt inside the database (\q to leave)
 dev help    this list
@@ -52,4 +54,9 @@ switch ($Command) {
     "logs"   { & $docker compose logs -f db }
     "psql"   { & $docker exec -it support-db psql -U support -d support }
     "status" { & $docker compose ps }
+    "seed" {
+        python -m alembic upgrade head
+        if ($LASTEXITCODE -ne 0) { throw "alembic upgrade failed (is the database up? try: dev up)" }
+        python seed.py
+    }
 }
