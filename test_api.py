@@ -337,13 +337,18 @@ status, body = call("GET", "/approvals?limit=1", supervisor)
 check("limit=1: only the oldest, but total counts all",
       (status, [a["id"] for a in body["approvals"]], body["total"]), (200, [second], 2))
 decide = f"/conversations/{yasmins}/approvals/{second}"
+# She asked yesterday, on the last of the 30 days; the supervisor only decides today, day 31.
+# The request was in time, so the approval below must still refund it.
+with database.Session.begin() as session:
+    session.get(models.Order, 1003).expected_delivery = datetime.now().date() - timedelta(days=31)
+    session.get(models.Approval, second).created_at -= timedelta(days=1)
 model.script = [model_is_down()]  # the decision must stand even if the agent can't announce it
 check("Supervisor approves while the model is down: the decision still counts",
       call("POST", decide, supervisor, approve),
       (200, {"approval": {"id": second, "action": "refund", "order_id": 1003, "amount": 1800,
                           "status": "approved"},
              "refunded": True, "outcome": "approved, 1800 EGP refunded", "customer_message": None}))
-check("  ...and the money was refunded", refunded(1003), True)
+check("  ...and the money was refunded, since she asked within the 30 days", refunded(1003), True)
 check("Approving again: 409", call("POST", decide, supervisor, approve), (409, {"detail": "Already approved"}))
 check("The approved list",
       [a["id"] for a in call("GET", "/approvals?status=approved", supervisor)[1]["approvals"]], [second])

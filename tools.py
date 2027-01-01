@@ -10,7 +10,7 @@ roll back if anything inside raises).
 """
 
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 
 from sqlalchemy import select, update
 
@@ -18,6 +18,8 @@ from database import Session
 from models import Customer, Order, Ticket
 
 REFUND_APPROVAL_LIMIT = 500  # refunds above this amount (EGP) need a human
+# Same number as docs/policies/returns-and-refunds.md: change both together.
+RETURN_WINDOW_DAYS = 30  # a delivered order can be refunded until this many days later
 
 
 def normalize_phone(phone):
@@ -139,7 +141,8 @@ def cancel_order(customer_id, order_id):
     }
 
 
-def refund_order(customer_id, order_id, approve_refund=None, request_approval=None):
+def refund_order(customer_id, order_id, approve_refund=None, request_approval=None,
+                 requested_on=None):
     """Refund an order. Refunds above REFUND_APPROVAL_LIMIT need a human.
 
     The code running the agent loop says how that human is reached; the model never
@@ -148,6 +151,9 @@ def refund_order(customer_id, order_id, approve_refund=None, request_approval=No
       (a y/n question in the terminal, buttons on the web page).
     - request_approval(details) -> approval id records the request for later and
       returns at once (the HTTP API: a supervisor decides in another request).
+
+    requested_on is the day the customer asked, today if not given. A supervisor may
+    decide days later, and a request made in time must not expire while it waits.
     """
     with Session() as session:
         order = _find_order(session, customer_id, order_id)
@@ -161,6 +167,16 @@ def refund_order(customer_id, order_id, approve_refund=None, request_approval=No
                          f"'{order.status}'. Only delivered or cancelled orders "
                          "can be refunded."
             }
+        # For a delivered order, expected_delivery is the day it arrived. A cancelled
+        # order never arrived, so it has no deadline.
+        if order.status == "delivered":
+            last_day = order.expected_delivery + timedelta(days=RETURN_WINDOW_DAYS)
+            if (requested_on or date.today()) > last_day:
+                return {
+                    "error": f"Cannot refund order {order_id}: it was delivered on "
+                             f"{_iso(order.expected_delivery)}, and refunds are only possible "
+                             f"within {RETURN_WINDOW_DAYS} days of delivery (until {_iso(last_day)})."
+                }
         customer_name = session.get(Customer, customer_id).name
     # The session is closed here: don't hold the database while a human decides.
 
@@ -354,7 +370,8 @@ def run_tool(name, tool_input, approve_refund=None, request_approval=None, custo
     """Run a tool by name with the arguments the model chose. Used by the agent loop.
 
     approve_refund and request_approval come from the code running the loop, not
-    from the model, and only refund_order receives them.
+    from the model, and only refund_order receives them. requested_on is passed here
+    too, so a model that invents one gets an error, not a longer return window.
 
     customer_id also comes from the code, when it already knows who the customer is
     (the HTTP API, from the login token). Then the model can't choose it: whatever
@@ -374,7 +391,7 @@ def run_tool(name, tool_input, approve_refund=None, request_approval=None, custo
     try:
         if name == "refund_order":
             return function(**tool_input, approve_refund=approve_refund,
-                            request_approval=request_approval)
+                            request_approval=request_approval, requested_on=None)
         return function(**tool_input)
     except Exception as exc:  # a bug in a tool must not crash the whole conversation
         return {"error": f"The tool failed: {exc}"}

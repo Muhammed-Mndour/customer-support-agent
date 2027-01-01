@@ -60,8 +60,10 @@ def decide(conversation_id, approval_id, decision):
     refunded = False
     if decision == "approve":
         # The rules are checked again now: ownership, order state, not refunded twice.
+        # The return window counts from the day the customer asked, not from today.
         result = tools.refund_order(approval.customer_id, approval.order_id,
-                                    approve_refund=lambda details: True)
+                                    approve_refund=lambda details: True,
+                                    requested_on=approval.created_at.astimezone().date())
         refunded = bool(result.get("refunded"))
         if refunded:
             outcome = f"approved, {approval.amount} EGP refunded"

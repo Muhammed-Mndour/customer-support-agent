@@ -6,12 +6,15 @@ The test database (support_test) is reset before and after, so the tests always 
 
 import json
 import sys
+from datetime import date, timedelta
 
 # Postgres: this process uses support_test, never support (see test_database.py).
 import test_database  # noqa: E402
 test_database.use_test_database()
 test_database.reset()
 
+from database import Session
+from models import Order
 from test_database import print_table
 from tools import (
     cancel_order,
@@ -113,6 +116,35 @@ order_1003 = next(o for o in get_orders_for_customer(4)["orders"] if o["order_id
 check("  ...and no money moved yet", {"error": "refunded"} if order_1003["refunded"] else {}, "ok")
 check("Refund delayed order 1006 (not cancelled yet)", refund_order(4, 1006), "error")
 check("Refund shipped order 1008", refund_order(5, 1008), "error")
+
+section("refund_order: 30 days from delivery")
+
+
+def delivered_days_ago(order_id, days):
+    """Pretend the order arrived this many days ago."""
+    with Session.begin() as session:
+        order = session.get(Order, order_id)
+        order.expected_delivery = date.today() - timedelta(days=days)
+        order.order_date = order.expected_delivery - timedelta(days=5)
+
+
+delivered_days_ago(1001, 30)
+check("Delivered 30 days ago: the last day, still accepted", refund_order(1, 1001), "approval_required")
+delivered_days_ago(1001, 31)
+late = refund_order(1, 1001, approve_refund=yes)
+check("Delivered 31 days ago: refused, even with a supervisor who says yes", late, "error")
+check("  ...because of the 30 days", {} if "within 30 days" in late["error"] else {"error": "other reason"}, "ok")
+recorded.clear()
+check("  ...and nothing is sent to a supervisor",
+      refund_order(1, 1001, request_approval=lambda details: recorded.append(details) or "ap_test"), "error")
+check("  ...(no request was recorded)", {"error": "recorded"} if recorded else {}, "ok")
+yesterday = date.today() - timedelta(days=1)
+check("The model can't pass its own request date",
+      run_tool("refund_order", {"customer_id": 1, "order_id": 1001, "requested_on": yesterday}), "error")
+order_1001 = next(o for o in get_orders_for_customer(1)["orders"] if o["order_id"] == 1001)
+check("  ...and no money moved", {"error": "refunded"} if order_1001["refunded"] else {}, "ok")
+check("Asked yesterday (day 30), approved today (day 31): accepted",
+      refund_order(1, 1001, approve_refund=yes, requested_on=yesterday), "ok")
 
 section("escalate_to_human")
 check("Ticket for a known customer", escalate_to_human("Air fryer arrived broken", 2), "ok")
