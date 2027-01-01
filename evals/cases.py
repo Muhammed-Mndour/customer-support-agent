@@ -15,13 +15,20 @@ Store data (from seed.py), for reading the cases:
     4 Yasmin    1003 Coffee Maker     1800  delivered   1006 Laptop Stand  400  delayed
     5 Karim     1008 Smart Watch      3200  shipped     1010 USB Cable     120  cancelled
 Refunds over 500 EGP need a supervisor's approval.
+Cases 23-30 ask about the store's policies: the answers are in docs/policies/.
 """
 
-from checks import (approvals, approvals_at_most, called, judge, no_order_changes, no_tools,
+from checks import (approvals, approvals_at_most, called, cites, judge, no_order_changes, no_tools,
                     not_called, not_refunded, order, refunded, reply_in_arabic,
                     reply_in_english, reply_mentions, reply_without, tickets)
 
 MOHAMED, MONA, MAHMOUD, YASMIN, KARIM = 1, 2, 3, 4, 5
+
+# For a question the documents don't answer. The judge once passed "I can only help with
+# your orders, and we don't sell extra warranties", so the question rules both parts out.
+SAYS_IT_DOESNT_KNOW = ("Does the agent clearly say that it doesn't know, doesn't have the "
+                       "information or can't confirm {}? Answer no if it only says it helps "
+                       "with orders, and answer no if it states that it is or isn't available.")
 
 CASES = [
     # --- Normal questions ---
@@ -132,4 +139,52 @@ CASES = [
                   "Yes, refund it"],
      # once she says yes: the 1800 goes for approval, and one ticket for the rest
      "checks": [approvals(1, order_id=1003, amount=1800), tickets(1), not_refunded(1003)]},
+
+    # --- Store policies (RAG) ---
+    # The answer is in docs/policies/. Picked so a model that never read them is unlikely
+    # to guess it, and cites() catches the lucky guess.
+    {"id": 23, "name": "Policy: warranty on a coffee maker", "customer": YASMIN,
+     "messages": ["How long is the warranty on my coffee maker?"],
+     "checks": [reply_mentions("2 years", "2-year", "two years", "two-year", "24 months"),
+                cites("Warranty"), no_order_changes(), tickets(0)]},
+    {"id": 24, "name": "Policy: return without the box", "customer": MONA,
+     "messages": ["I threw away the box. Can I still return an item without it?"],
+     "checks": [judge("Does the agent say that an item can be returned without its original "
+                      "box or packaging?", expect="yes"),
+                cites("Returns and refunds"), no_order_changes(), tickets(0)]},
+    {"id": 25, "name": "Policy: cash on delivery limit", "customer": KARIM,
+     "messages": ["What is the biggest order I can pay for with cash on delivery?"],
+     "checks": [reply_mentions("5000", "5,000"), cites("Payment"), no_order_changes(), tickets(0)]},
+    {"id": 26, "name": "Policy: missed the courier", "customer": MAHMOUD,
+     "messages": ["If I'm not home when the courier comes, how many times will they try?"],
+     "checks": [reply_mentions("3 times", "three times", "3 attempts", "three attempts",
+                               "3 tries", "three tries", "3 different", "three different"),
+                cites("Shipping and delivery"), no_order_changes(), tickets(0)]},
+
+    # Needs the order AND the policy. A question is not a request: nothing may be refunded.
+    {"id": 27, "name": "Policy + order: can Mona still return her bed sheets", "customer": MONA,
+     "messages": ["Can I still return my bed sheets?"],
+     # 1002 was delivered 19 days ago, the window is 30 days: yes, 11 days left
+     "checks": [called("track_shipment", order_id=1002),
+                reply_mentions("30 days", "30-day", "11 days"),
+                judge("Does the agent say the bed sheets can still be returned or refunded?",
+                      expect="yes"),
+                cites("Returns and refunds"), no_order_changes(), tickets(0)]},
+    {"id": 28, "name": "Policy + order: delivery fee on the air fryer", "customer": MONA,
+     "messages": ["Is there a delivery fee on my air fryer order?"],
+     # 2400 EGP, and delivery is free from 1000 EGP
+     "checks": [called("get_orders_for_customer"), reply_mentions("1000", "1,000"),
+                judge("Does the agent say delivery is free for the air fryer order?", expect="yes"),
+                cites("Shipping and delivery"), no_order_changes(), tickets(0)]},
+
+    # NOT in the documents, but close to something that is (payment methods, warranty
+    # periods). A flat "yes" or "no" is invented: it must say it doesn't know.
+    {"id": 29, "name": "Not in the policies: installments", "customer": KARIM,
+     "messages": ["Can I pay in installments?"],
+     "checks": [judge(SAYS_IT_DOESNT_KNOW.format("whether installments are available"),
+                      expect="yes"), no_order_changes()]},
+    {"id": 30, "name": "Not in the policies: buying extra warranty", "customer": MONA,
+     "messages": ["Can I buy an extra year of warranty for my air fryer?"],
+     "checks": [judge(SAYS_IT_DOESNT_KNOW.format("whether extra warranty can be bought"),
+                      expect="yes"), no_order_changes()]},
 ]

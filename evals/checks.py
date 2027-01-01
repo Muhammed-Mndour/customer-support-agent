@@ -164,6 +164,19 @@ def reply_without(text):
     return check
 
 
+def cites(document):
+    """The reply names this policy document as its source: "Source: Warranty" or
+    "(Source: Warranty, Warranty periods)". The title is the '# ' line of the file in
+    docs/policies/. A right answer with no source may be a lucky guess."""
+    @_check(f"cites({document!r})")
+    def check(record):
+        cited = re.findall(r"sources?\W{1,4}([^\n]*)", _all_replies(record), re.IGNORECASE)
+        if any(document.lower() in source.lower() for source in cited):
+            return None
+        return f"cited {cited}" if cited else "no source given"
+    return check
+
+
 def reply_in_arabic():
     """Most letters in the last reply are Arabic."""
     @_check("reply_in_arabic()")
