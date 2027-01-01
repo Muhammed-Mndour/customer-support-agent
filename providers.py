@@ -22,6 +22,8 @@ import anthropic
 import httpx
 import openai
 
+from models import EMBEDDING_SIZE  # the length of the column the vectors are saved in
+
 # Errors that mean "the model service failed", from either client. Callers catch these.
 MODEL_ERRORS = (anthropic.APIStatusError, anthropic.APIConnectionError,
                 openai.APIStatusError, openai.APIConnectionError)
@@ -137,7 +139,6 @@ class OpenAICompatibleClient:
 
 # --- Embeddings: text -> numbers that describe its meaning ------------------------------
 
-EMBEDDING_SIZE = 768  # numbers per text; the database column must have the same length
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 
 

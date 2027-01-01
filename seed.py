@@ -3,8 +3,10 @@ the supervisor. The data itself is the three lists below.
 
     python seed.py        (or: dev seed, which runs the migrations first)
 
-WARNING: it empties EVERY table first, conversations and approvals too, so the
+WARNING: it empties every table first, conversations and approvals too, so the
 database always starts from the same known state. For development only.
+Only document_chunks is kept: it comes from docs/policies/, not from the lists below,
+and filling it again costs requests to Gemini.
 """
 
 from datetime import date, timedelta
@@ -14,6 +16,8 @@ from sqlalchemy import text
 from auth import SUPERVISOR_EMAIL, SUPERVISOR_PASSWORD, hash_password
 from database import Session, engine
 from models import Base, Customer, Order, User
+
+KEPT_TABLES = {"document_chunks"}
 
 # --- The fake store's data ---------------------------------------------------------
 
@@ -67,8 +71,9 @@ ORDERS = [
 def seed():
     today = date.today()
     with Session.begin() as session:   # one transaction: all of it, or nothing
-        # Empty every table and restart their id counters (1, 2, 3 ...).
-        tables = ", ".join(table.name for table in Base.metadata.sorted_tables)
+        # Empty every table (except KEPT_TABLES) and restart their id counters (1, 2, 3 ...).
+        tables = ", ".join(table.name for table in Base.metadata.sorted_tables
+                           if table.name not in KEPT_TABLES)
         session.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
 
         session.add_all(Customer(id=id_, name=name, phone=phone)
@@ -106,9 +111,9 @@ def seed():
 def show():
     with engine.connect() as connection:
         for table in ("customers", "orders", "users", "tickets", "conversations",
-                      "messages", "approvals"):
+                      "messages", "approvals", "document_chunks"):
             count = connection.execute(text(f"SELECT count(*) FROM {table}")).scalar()
-            print(f"  {table:<14}{count}")
+            print(f"  {table:<17}{count}")
 
 
 if __name__ == "__main__":

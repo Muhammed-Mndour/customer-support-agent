@@ -3,17 +3,21 @@
 Alembic reads these classes to write the migrations (migrations/versions/), and
 the repositories will use them to read and write rows.
 
-Two groups of tables:
+Three groups of tables:
 - the fake store: customers, orders, tickets (filled by seed.py)
 - the app: users, conversations, messages, approvals
+- the policy search: document_chunks (filled from docs/policies/)
 """
 
 from datetime import date, datetime
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (CheckConstraint, Date, DateTime, ForeignKey, Index, MetaData, String,
-                        UniqueConstraint, func, text)
+                        Text, UniqueConstraint, func, text)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+EMBEDDING_SIZE = 768  # numbers per embedding: providers.embed() asks for this many
 
 # Fixed names for constraints and indexes, so every migration names them the same way
 # (Alembic needs a name to drop or change one later).
@@ -139,4 +143,31 @@ class Approval(Base):
     order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"))
     amount: Mapped[int]
     status: Mapped[str] = mapped_column(String(20), server_default=text("'pending'"))
+    created_at: Mapped[datetime] = created_at_column()
+
+
+# --- The policy search ------------------------------------------------------------
+
+class DocumentChunk(Base):
+    """One section of a policy document: a heading and the text under it, with the
+    numbers that describe its meaning. A question is answered from the closest rows.
+
+    No vector index: with this few rows Postgres compares the question with all of them
+    at once, and the result is exact. An HNSW index is faster on many thousands of rows,
+    but approximate.
+    """
+    __tablename__ = "document_chunks"
+    __table_args__ = (
+        UniqueConstraint("source", "section", name="uq_document_chunks_source_section"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source: Mapped[str] = mapped_column(String(200))        # the file: "warranty.md"
+    document: Mapped[str] = mapped_column(String(200))      # its title: "Warranty"
+    section: Mapped[str] = mapped_column(String(200))       # the heading: "Warranty periods"
+    content: Mapped[str] = mapped_column(Text)              # what the agent reads
+    content_hash: Mapped[str] = mapped_column(String(64))   # changes when the text changes
+    # Vectors of two models can't be compared, so each row says which one made it.
+    embedding_model: Mapped[str] = mapped_column(String(100))
+    embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_SIZE))
     created_at: Mapped[datetime] = created_at_column()
