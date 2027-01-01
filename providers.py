@@ -146,6 +146,11 @@ class EmbeddingError(Exception):
     """Gemini didn't return the vectors."""
 
 
+def embedding_model():
+    """The model embed() uses. Saved next to every vector it makes."""
+    return os.environ.get("EMBEDDING_MODEL", "gemini-embedding-2")
+
+
 def embed(texts, kind, titles=None):
     """Turn each text into a list of EMBEDDING_SIZE numbers, in the same order.
 
@@ -161,7 +166,7 @@ def embed(texts, kind, titles=None):
         raise ValueError(f"kind must be 'document' or 'query', not {kind!r}")
     if not texts:
         return []
-    model = os.environ.get("EMBEDDING_MODEL", "gemini-embedding-2")
+    model = embedding_model()
     titles = titles or ["none"] * len(texts)
 
     requests = []

@@ -32,14 +32,17 @@ PostgreSQL 17 with pgvector, in Docker. `dev.ps1` (PowerShell) wraps the command
 ```powershell
 .\dev.ps1 up       # start it, wait until it is ready
 .\dev.ps1 seed     # create/update the tables (Alembic), then load the fake store data
+.\dev.ps1 ingest   # read docs/policies/ into the table the agent searches (needs a Gemini key)
 .\dev.ps1 psql     # a SQL prompt inside the database
 .\dev.ps1 status   # is it running?
 .\dev.ps1 down     # stop it (the data stays in a Docker volume)
 ```
 
-Without PowerShell: `docker compose up -d`, then `python -m alembic upgrade head` and `python seed.py`.
+Without PowerShell: `docker compose up -d`, then `python -m alembic upgrade head` and `python seed.py`
+and `python ingest.py`. Run `ingest` again after changing a policy file: only the changed
+sections are sent to Gemini.
 
-`seed` empties every table first, so it is also the way back to a clean state after
+`seed` empties every table except the policy search first, so it is also the way back to a clean state after
 testing (cancelled orders, refunds, chats). Development only.
 
 To browse it in a client like DBeaver: host `127.0.0.1`, port `5432`, database
@@ -104,6 +107,7 @@ runs the seed.
 ```bash
 python test_tools.py           # the tools and their rules, called directly
 python test_api.py             # real requests to every endpoint, with a fake model
+python test_ingest.py          # policy files -> search table, with a fake Gemini
 ```
 
 They need the database up but no model key. They use `support_test`, emptied and
