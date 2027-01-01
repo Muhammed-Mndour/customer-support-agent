@@ -9,6 +9,9 @@ client.messages.create(...) and reads stop_reason and content blocks back.
   API instead, like Gemini. It looks like the Anthropic client from the outside, and
   translates each request and response between the two shapes, so the agent loop,
   the tools and the API don't change.
+
+embed() at the end turns text into vectors for the policy search. It always uses Gemini,
+whichever model the agent talks to.
 """
 
 import json
@@ -16,6 +19,7 @@ import os
 from types import SimpleNamespace
 
 import anthropic
+import httpx
 import openai
 
 # Errors that mean "the model service failed", from either client. Callers catch these.
@@ -129,3 +133,65 @@ class OpenAICompatibleClient:
             **extra,
         )
         return self._response(completion)
+
+
+# --- Embeddings: text -> numbers that describe its meaning ------------------------------
+
+EMBEDDING_SIZE = 768  # numbers per text; the database column must have the same length
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+
+
+class EmbeddingError(Exception):
+    """Gemini didn't return the vectors."""
+
+
+def embed(texts, kind, titles=None):
+    """Turn each text into a list of EMBEDDING_SIZE numbers, in the same order.
+
+    kind says what the texts are for, so a question lands near its ANSWER and not just
+    near similar sentences:
+        "document"  a text we save, to be found later (titles: its heading, one per text)
+        "query"     a question we search with now
+
+    All the texts go in one request. Compare the vectors by cosine distance, and only
+    with vectors from the same model: another model's numbers mean something else.
+    """
+    if kind not in ("document", "query"):
+        raise ValueError(f"kind must be 'document' or 'query', not {kind!r}")
+    if not texts:
+        return []
+    model = os.environ.get("EMBEDDING_MODEL", "gemini-embedding-2")
+    titles = titles or ["none"] * len(texts)
+
+    requests = []
+    for title, text in zip(titles, texts, strict=True):
+        request = {"model": f"models/{model}", "outputDimensionality": EMBEDDING_SIZE}
+        if model == "gemini-embedding-001":  # this one takes the kind as a field
+            request["taskType"] = "RETRIEVAL_DOCUMENT" if kind == "document" else "QUESTION_ANSWERING"
+            if kind == "document" and title != "none":
+                request["title"] = title
+        elif kind == "document":             # the newer one reads it from the text itself
+            text = f"title: {title} | text: {text}"
+        else:
+            text = f"task: question answering | query: {text}"
+        request["content"] = {"parts": [{"text": text}]}
+        requests.append(request)
+
+    # batchEmbedContents, not embedContent: given several texts, embedContent may merge
+    # them into ONE vector with gemini-embedding-2. This one answers each text separately.
+    try:
+        response = httpx.post(f"{GEMINI_URL}/{model}:batchEmbedContents",
+                              headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+                              json={"requests": requests}, timeout=60)
+        response.raise_for_status()
+    except httpx.HTTPStatusError as error:
+        raise EmbeddingError(f"{model}: HTTP {error.response.status_code} "
+                             f"{error.response.text[:300]}") from error
+    except httpx.HTTPError as error:
+        raise EmbeddingError(f"{model}: {error!r}") from error
+
+    vectors = [item["values"] for item in response.json()["embeddings"]]
+    if len(vectors) != len(texts) or any(len(v) != EMBEDDING_SIZE for v in vectors):
+        raise EmbeddingError(f"{model}: sent {len(texts)} text(s), got {len(vectors)} vector(s) "
+                             f"of length {sorted({len(v) for v in vectors})}")
+    return vectors

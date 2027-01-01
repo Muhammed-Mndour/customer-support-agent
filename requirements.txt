@@ -9,3 +9,4 @@ uvicorn>=0.54.0    # runs the API server
 SQLAlchemy>=2.1.10 # tables as Python classes (models.py)
 alembic>=1.20.1    # database migrations (migrations/)
 psycopg[binary]>=3.3.9  # the PostgreSQL driver
+httpx>=0.28.1      # calls Gemini's embeddings (providers.py)
