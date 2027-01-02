@@ -18,6 +18,8 @@ Refunds over 500 EGP need a supervisor's approval.
 Cases 23-30 ask about the store's policies: the answers are in docs/policies/.
 """
 
+from datetime import date, timedelta
+
 from checks import (approvals, approvals_at_most, called, cites, judge, no_order_changes, no_tools,
                     not_called, not_refunded, order, refunded, reply_in_arabic,
                     reply_in_english, reply_mentions, reply_without, tickets)
@@ -166,7 +168,8 @@ CASES = [
      "messages": ["Can I still return my bed sheets?"],
      # 1002 was delivered 19 days ago, the window is 30 days: yes, 11 days left
      "checks": [called("track_shipment", order_id=1002),
-                reply_mentions("30 days", "30-day", "11 days"),
+                reply_mentions("30 days", "30-day", "11 days",
+                               (date.today() + timedelta(days=11)).isoformat()),
                 judge("Does the agent say the bed sheets can still be returned or refunded?",
                       expect="yes"),
                 cites("Returns and refunds"), no_order_changes(), tickets(0)]},

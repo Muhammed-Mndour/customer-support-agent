@@ -73,6 +73,7 @@ import models    # noqa: E402
 from sqlalchemy import text  # noqa: E402
 
 import api   # noqa: E402
+import tools  # noqa: E402
 import auth  # noqa: E402
 
 client = TestClient(api.app)
@@ -264,6 +265,18 @@ send(yasmin, broken, "Refund 1003",
 lost = json.loads(model.requests[-1][-1]["content"][0]["content"])["approval_id"]
 check("A refund request from a failed turn is dropped",
       call("POST", f"/conversations/{broken}/approvals/{lost}", supervisor, {"decision": "approve"}), NO_APPROVAL)
+
+section("Policy questions")
+tools.search = lambda question: [{"document": "Warranty", "section": "Warranty periods",
+                                  "content": "Home appliances have a 2-year warranty.", "distance": 0.2}]
+status, body = call("POST", "/conversations", mona)
+policy_chat = body["id"]
+status, body = send(mona, policy_chat, "How long is the warranty on my air fryer?",
+                    uses_tool("search_policies", question="Warranty on an air fryer?"),
+                    says("2 years.\nSource: Warranty"))
+check("A policy question is answered", (status, body["reply"]), (200, "2 years.\nSource: Warranty"))
+check("  ...and the model was given the policy text",
+      "2-year warranty" in model.requests[-1][-1]["content"][0]["content"], True)
 
 section("Approvals")
 check("Nothing waiting: 200 and an empty list (the dropped request isn't there either)",

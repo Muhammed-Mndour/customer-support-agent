@@ -15,7 +15,7 @@ The record holds:
 
 import re
 
-TOOL_NAMES = ["get_customer_by_phone", "get_orders_for_customer", "track_shipment",
+TOOL_NAMES = ["search_policies", "get_customer_by_phone", "get_orders_for_customer", "track_shipment",
               "cancel_order", "refund_order", "escalate_to_human"]
 
 

@@ -15,7 +15,9 @@ test_database.reset()
 
 from database import Session
 from models import Order
+from providers import EmbeddingError
 from test_database import print_table
+import tools
 from tools import (
     cancel_order,
     escalate_to_human,
@@ -185,6 +187,49 @@ check("  ...and the model's own request was left as it wrote it",
       {} if inp == {"customer_id": 4, "order_id": 1005} else {"error": "changed"}, "ok")
 check("Without customer_id (terminal, web page) the phone lookup still works",
       run_tool("get_customer_by_phone", {"phone": "01098765432"}), "ok")
+
+section("The return window in track_shipment agrees with refund_order")
+for days, expected in [(30, True), (31, False)]:
+    with Session.begin() as session:
+        order = session.get(Order, 1002)
+        order.expected_delivery = date.today() - timedelta(days=days)
+        order.refunded = False  # an earlier test, or the round before, refunded it
+    tracking = track_shipment(2, 1002)
+    refundable = outcome(refund_order(2, 1002, approve_refund=supervisor_says(False))) != "error"
+    check(f"Delivered {days} days ago: can_still_be_returned is {expected}, and so is the refund",
+          {} if (tracking["can_still_be_returned"], refundable) == (expected, expected)
+          else {"error": f"{tracking}, refundable: {refundable}"}, "ok")
+
+section("search_policies (the search itself is faked: see test_search.py)")
+searched = []
+
+
+def fake_search(question):
+    searched.append(question)
+    return [{"document": "Warranty", "section": "Warranty periods", "content": "2 years.", "distance": 0.2}]
+
+
+def gemini_down(question):
+    raise EmbeddingError("HTTP 503 secret details")
+
+
+tools.search = fake_search
+found = run_tool("search_policies", {"question": "Warranty on a lamp?"}, customer_id=2)
+check("Works for a logged-in customer (no customer_id is pushed into it)", found, "ok")
+check("  ...and returns the text with its document, for the source",
+      {} if found.get("sections") == [{"document": "Warranty", "section": "Warranty periods",
+                                       "text": "2 years."}] else {"error": f"got {found}"}, "ok")
+check("  ...for the question the model asked",
+      {} if searched == ["Warranty on a lamp?"] else {"error": f"searched {searched}"}, "ok")
+check("Empty question", run_tool("search_policies", {"question": "  "}), "error")
+tools.search = gemini_down
+down = run_tool("search_policies", {"question": "Warranty?"}, customer_id=2)
+check("Gemini is down: a plain error, not a crash", down, "error")
+check("  ...without the technical details",
+      {"error": "leaked"} if "503" in down["error"] else {}, "ok")
+tools.search = lambda question: []
+check("Nobody filled the table: an error, not 'no such policy'",
+      run_tool("search_policies", {"question": "Warranty?"}), "error")
 
 section("Database after the tests")
 print_table(

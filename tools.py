@@ -16,6 +16,8 @@ from sqlalchemy import select, update
 
 from database import Session
 from models import Customer, Order, Ticket
+from providers import EmbeddingError
+from search import search
 
 REFUND_APPROVAL_LIMIT = 500  # refunds above this amount (EGP) need a human
 # Same number as docs/policies/returns-and-refunds.md: change both together.
@@ -103,7 +105,11 @@ def track_shipment(customer_id, order_id):
     }
     status = order.status
     if status == "delivered":
+        last_day = order.expected_delivery + timedelta(days=RETURN_WINDOW_DAYS)
         tracking["delivered_on"] = _iso(order.expected_delivery)
+        # Worked out here, not by the model: it gets date arithmetic wrong sometimes.
+        tracking["last_day_to_return"] = _iso(last_day)
+        tracking["can_still_be_returned"] = date.today() <= last_day and not order.refunded
         tracking["details"] = "Delivered to the customer."
     elif status == "shipped":
         tracking["expected_delivery"] = _iso(order.expected_delivery)
@@ -256,6 +262,25 @@ def escalate_to_human(reason, customer_id=None):
     }
 
 
+def search_policies(question):
+    """The policy sections closest to the question (docs/policies/, see search.py)."""
+    if not question.strip():
+        return {"error": "A question is required to search the policies."}
+    try:
+        sections = search(question)
+    except EmbeddingError:
+        sections = []
+    if not sections:  # Gemini is down, or nobody ran ingest.py: either way, no answer now
+        return {"error": "The store policies can't be searched right now."}
+    return {"sections": [{"document": s["document"], "section": s["section"], "text": s["content"]}
+                         for s in sections],
+            "note": "These are the closest sections, not always an answer. Look for the "
+                    "sentence that is about exactly what was asked. If there is none, the "
+                    "policies are silent on it: tell the customer you don't have information "
+                    "about it. Never write that the store does not offer, support or allow "
+                    "something unless a sentence here says so."}
+
+
 # --- What the model sees -----------------------------------------------------
 # The model never sees the code above, only these names, descriptions and
 # input schemas. The descriptions are prompts: they decide when a tool is used.
@@ -281,7 +306,9 @@ TOOLS = [
     },
     {
         "name": "get_orders_for_customer",
-        "description": "List all of a customer's orders with item, amount, status and date. "
+        "description": "List all of a customer's orders with item, amount, status and the day "
+                       "each was ordered (order_date). It does not say when an order was "
+                       "delivered: track_shipment does. "
                        "Call this when the customer asks about their orders, or when you "
                        "need to find which order they mean.",
         "strict": True,
@@ -295,8 +322,9 @@ TOOLS = [
     {
         "name": "track_shipment",
         "description": "Get the shipping status, carrier and expected delivery date of one "
-                       "order. Call this when the customer asks where an order is or when "
-                       "it will arrive.",
+                       "order, or the day it was delivered. Call this when the customer "
+                       "asks where an order is or when it will arrive, and whenever the "
+                       "answer depends on the delivery date (returns, warranty).",
         "strict": True,
         "input_schema": {
             "type": "object",
@@ -334,6 +362,25 @@ TOOLS = [
         },
     },
     {
+        "name": "search_policies",
+        "description": "Search the store's written policies: returns and exchanges, refund "
+                       "times, delivery times and fees, missed deliveries, payment methods, "
+                       "cash on delivery, invoices, warranty. Call this for every question "
+                       "about how the store works or what it offers or allows, before "
+                       "answering. It knows nothing about a customer's own orders: for those, "
+                       "use the order tools, or both.",
+        "strict": True,
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "question": {"type": "string", "description": "What to look for, as one full question, "
+                                                              "e.g. How long is the warranty on a coffee maker?"},
+            },
+            "required": ["question"],
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "escalate_to_human",
         "description": "Open a ticket for a human support agent. Call this when the customer "
                        "asks for a human, is very upset, reports an injury, health or safety "
@@ -362,8 +409,12 @@ TOOL_FUNCTIONS = {
     "track_shipment": track_shipment,
     "cancel_order": cancel_order,
     "refund_order": refund_order,
+    "search_policies": search_policies,
     "escalate_to_human": escalate_to_human,
 }
+
+# The policies are the same for everyone: this tool takes no customer_id.
+TOOLS_WITHOUT_CUSTOMER = {"search_policies"}
 
 
 def run_tool(name, tool_input, approve_refund=None, request_approval=None, customer_id=None):
@@ -383,7 +434,7 @@ def run_tool(name, tool_input, approve_refund=None, request_approval=None, custo
     function = TOOL_FUNCTIONS.get(name)
     if function is None:
         return {"error": f"Unknown tool: {name}"}
-    if customer_id is not None:
+    if customer_id is not None and name not in TOOLS_WITHOUT_CUSTOMER:
         if name == "get_customer_by_phone":
             return {"error": "The customer is already identified. Use their own customer_id."}
         # A new dict: the model's own request stays as it wrote it in the conversation.

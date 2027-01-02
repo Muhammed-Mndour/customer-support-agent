@@ -166,6 +166,8 @@ def embed(texts, kind, titles=None):
         raise ValueError(f"kind must be 'document' or 'query', not {kind!r}")
     if not texts:
         return []
+    if not os.environ.get("GEMINI_API_KEY"):
+        raise EmbeddingError("GEMINI_API_KEY is not set")
     model = embedding_model()
     titles = titles or ["none"] * len(texts)
 

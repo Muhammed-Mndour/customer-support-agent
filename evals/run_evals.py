@@ -36,7 +36,10 @@ from sqlalchemy import select  # noqa: E402
 import agent  # noqa: E402
 import database  # noqa: E402
 import models  # noqa: E402
+from ingest import ingest  # noqa: E402
 from services import conversations as conversation_service  # noqa: E402
+
+ingest()  # the policy search needs its rows in support_test (no request if nothing changed)
 
 from cases import CASES  # noqa: E402
 from checks import GLOBAL_CHECKS  # noqa: E402
