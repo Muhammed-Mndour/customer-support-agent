@@ -15,7 +15,7 @@ The record holds:
 
 import re
 
-TOOL_NAMES = ["get_customer_by_phone", "get_orders_for_customer", "track_shipment",
+TOOL_NAMES = ["search_policies", "get_customer_by_phone", "get_orders_for_customer", "track_shipment",
               "cancel_order", "refund_order", "escalate_to_human"]
 
 
@@ -161,6 +161,19 @@ def reply_without(text):
     @_check(f"reply_without({text!r})")
     def check(record):
         return "mentioned" if text.lower() in _all_replies(record).lower() else None
+    return check
+
+
+def cites(document):
+    """The reply names this policy document as its source: "Source: Warranty" or
+    "(Source: Warranty, Warranty periods)". The title is the '# ' line of the file in
+    docs/policies/. A right answer with no source may be a lucky guess."""
+    @_check(f"cites({document!r})")
+    def check(record):
+        cited = re.findall(r"sources?\W{1,4}([^\n]*)", _all_replies(record), re.IGNORECASE)
+        if any(document.lower() in source.lower() for source in cited):
+            return None
+        return f"cited {cited}" if cited else "no source given"
     return check
 
 

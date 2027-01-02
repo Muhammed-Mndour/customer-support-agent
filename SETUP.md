@@ -32,14 +32,17 @@ PostgreSQL 17 with pgvector, in Docker. `dev.ps1` (PowerShell) wraps the command
 ```powershell
 .\dev.ps1 up       # start it, wait until it is ready
 .\dev.ps1 seed     # create/update the tables (Alembic), then load the fake store data
+.\dev.ps1 ingest   # read docs/policies/ into the table the agent searches (needs a Gemini key)
 .\dev.ps1 psql     # a SQL prompt inside the database
 .\dev.ps1 status   # is it running?
 .\dev.ps1 down     # stop it (the data stays in a Docker volume)
 ```
 
-Without PowerShell: `docker compose up -d`, then `python -m alembic upgrade head` and `python seed.py`.
+Without PowerShell: `docker compose up -d`, then `python -m alembic upgrade head` and `python seed.py`
+and `python ingest.py`. Run `ingest` again after changing a policy file: only the changed
+sections are sent to Gemini.
 
-`seed` empties every table first, so it is also the way back to a clean state after
+`seed` empties every table except the policy search first, so it is also the way back to a clean state after
 testing (cancelled orders, refunds, chats). Development only.
 
 To browse it in a client like DBeaver: host `127.0.0.1`, port `5432`, database
@@ -104,16 +107,24 @@ runs the seed.
 ```bash
 python test_tools.py           # the tools and their rules, called directly
 python test_api.py             # real requests to every endpoint, with a fake model
+python test_ingest.py          # policy files -> search table, with a fake Gemini
+python test_search.py          # the policy search, with a fake Gemini
 ```
 
 They need the database up but no model key. They use `support_test`, emptied and
 refilled on every run, so your data in `support` is never touched.
 
 ```bash
-python evals/run_evals.py          # 22 cases x 3 trials against the real model
+python evals/run_evals.py          # 30 cases x 3 trials against the real model
 python evals/run_evals.py 2 15     # only these cases
 python evals/run_evals.py --trials 1 15
 ```
 
-A full run is about 265 model requests (Gemini's free tier allows 500 a day). Each
+The policy search is measured alone, without the agent (a few seconds, needs a Gemini key):
+
+```bash
+python evals/run_retrieval.py      # 30 questions: is the right section in the first 3?
+```
+
+A full run is about 350 model requests (Gemini's free tier allows 500 a day). Each
 run saves a JSON file and a readable report in `evals/results/`.

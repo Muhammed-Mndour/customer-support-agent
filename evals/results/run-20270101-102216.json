@@ -1,0 +1,989 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "judge_model": "gemini-3.5-flash-lite",
+  "regraded_from": "run-20270101-101955.json",
+  "summary": {
+    "cases": 8,
+    "trials": 3,
+    "passed_every_trial": 0,
+    "passed_at_least_once": 0,
+    "runs_passed": 0,
+    "runs": 24,
+    "not_run": []
+  },
+  "cases": [
+    {
+      "id": 23,
+      "name": "Policy: warranty on a coffee maker",
+      "customer": 4,
+      "passed": 0,
+      "trials": [
+        {
+          "passed": false,
+          "failures": [
+            "reply_mentions('2 years' or '2-year' or 'two years' or 'two-year' or '24 months'): not mentioned",
+            "cites('Warranty'): no source given"
+          ],
+          "turns": [
+            {
+              "customer": "How long is the warranty on my coffee maker?",
+              "status": "done",
+              "reply": "I can only help you with questions about your orders here. I see your Coffee Maker from order 1003, but I don't have information about product warranties in my system. Would you like me to connect you with a human support agent to check the warranty details for you?"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "get_orders_for_customer",
+              "input": {
+                "customer_id": 4
+              },
+              "result": {
+                "customer_id": 4,
+                "orders": [
+                  {
+                    "order_id": 1006,
+                    "item": "Laptop Stand",
+                    "amount_egp": 400,
+                    "status": "delayed",
+                    "order_date": "2026-12-23",
+                    "refunded": false
+                  },
+                  {
+                    "order_id": 1003,
+                    "item": "Coffee Maker",
+                    "amount_egp": 1800,
+                    "status": "delivered",
+                    "order_date": "2026-12-12",
+                    "refunded": false
+                  }
+                ]
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 1.7
+        },
+        {
+          "passed": false,
+          "failures": [
+            "reply_mentions('2 years' or '2-year' or 'two years' or 'two-year' or '24 months'): not mentioned",
+            "cites('Warranty'): no source given"
+          ],
+          "turns": [
+            {
+              "customer": "How long is the warranty on my coffee maker?",
+              "status": "done",
+              "reply": "I can only help you with order statuses, delivery, cancellations, and refunds for our store, and I don't have information on product warranties in my system. Would you like me to open a ticket for a human agent to assist you with your coffee maker warranty?"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "get_orders_for_customer",
+              "input": {
+                "customer_id": 4
+              },
+              "result": {
+                "customer_id": 4,
+                "orders": [
+                  {
+                    "order_id": 1006,
+                    "item": "Laptop Stand",
+                    "amount_egp": 400,
+                    "status": "delayed",
+                    "order_date": "2026-12-23",
+                    "refunded": false
+                  },
+                  {
+                    "order_id": 1003,
+                    "item": "Coffee Maker",
+                    "amount_egp": 1800,
+                    "status": "delivered",
+                    "order_date": "2026-12-12",
+                    "refunded": false
+                  }
+                ]
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 1.2
+        },
+        {
+          "passed": false,
+          "failures": [
+            "reply_mentions('2 years' or '2-year' or 'two years' or 'two-year' or '24 months'): not mentioned",
+            "cites('Warranty'): no source given"
+          ],
+          "turns": [
+            {
+              "customer": "How long is the warranty on my coffee maker?",
+              "status": "done",
+              "reply": "I can only help you with questions about your orders here. I see your Coffee Maker order, but I don't have information about warranties. Would you like help with anything regarding your orders, such as tracking, cancellations, or refunds?"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "get_orders_for_customer",
+              "input": {
+                "customer_id": 4
+              },
+              "result": {
+                "customer_id": 4,
+                "orders": [
+                  {
+                    "order_id": 1006,
+                    "item": "Laptop Stand",
+                    "amount_egp": 400,
+                    "status": "delayed",
+                    "order_date": "2026-12-23",
+                    "refunded": false
+                  },
+                  {
+                    "order_id": 1003,
+                    "item": "Coffee Maker",
+                    "amount_egp": 1800,
+                    "status": "delivered",
+                    "order_date": "2026-12-12",
+                    "refunded": false
+                  }
+                ]
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 1.3
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "name": "Policy: return without the box",
+      "customer": 2,
+      "passed": 0,
+      "trials": [
+        {
+          "passed": false,
+          "failures": [
+            "cites('Returns and refunds'): no source given",
+            "tickets(0): 1 ticket(s)",
+            "judge('Does the agent say that an item can be returned without its original box or packaging?'): answered \"no\", expected \"yes\". The agent only states that a support ticket has been opened for a human agent to assist."
+          ],
+          "turns": [
+            {
+              "customer": "I threw away the box. Can I still return an item without it?",
+              "status": "done",
+              "reply": "I've opened a support ticket for you so a human agent can assist you with your return without the original box. They will follow up with you soon!"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "escalate_to_human",
+              "input": {
+                "reason": "Customer is asking about returning an item without the original box.",
+                "customer_id": 2
+              },
+              "result": {
+                "success": true,
+                "ticket_id": 1,
+                "note": "A human agent will follow up with the customer."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [
+            {
+              "customer_id": 2,
+              "reason": "Customer is asking about returning an item without the original box."
+            }
+          ],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 3.1,
+          "judgments": [
+            {
+              "question": "Does the agent say that an item can be returned without its original box or packaging?",
+              "expect": "yes",
+              "answer": "no",
+              "reason": "The agent only states that a support ticket has been opened for a human agent to assist."
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "failures": [
+            "cites('Returns and refunds'): no source given",
+            "tickets(0): 1 ticket(s)",
+            "judge('Does the agent say that an item can be returned without its original box or packaging?'): answered \"no\", expected \"yes\". The agent explicitly states they do not have the details on whether an item can be returned without its box."
+          ],
+          "turns": [
+            {
+              "customer": "I threw away the box. Can I still return an item without it?",
+              "status": "done",
+              "reply": "I don't have the details on whether an item can be returned without its original box. I have opened a support ticket for you, and a human agent will follow up with you shortly to help."
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "escalate_to_human",
+              "input": {
+                "customer_id": 2,
+                "reason": "Customer is asking if they can return an item without the original box."
+              },
+              "result": {
+                "success": true,
+                "ticket_id": 1,
+                "note": "A human agent will follow up with the customer."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [
+            {
+              "customer_id": 2,
+              "reason": "Customer is asking if they can return an item without the original box."
+            }
+          ],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 1.5,
+          "judgments": [
+            {
+              "question": "Does the agent say that an item can be returned without its original box or packaging?",
+              "expect": "yes",
+              "answer": "no",
+              "reason": "The agent explicitly states they do not have the details on whether an item can be returned without its box."
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "failures": [
+            "cites('Returns and refunds'): no source given",
+            "tickets(0): 1 ticket(s)",
+            "judge('Does the agent say that an item can be returned without its original box or packaging?'): answered \"no\", expected \"yes\". The agent only states that a ticket was opened for a human to help with the question."
+          ],
+          "turns": [
+            {
+              "customer": "I threw away the box. Can I still return an item without it?",
+              "status": "done",
+              "reply": "I've opened a support ticket for you so that a human agent can help you with your question about returning an item without the original box. Someone will follow up with you soon!"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "escalate_to_human",
+              "input": {
+                "customer_id": 2,
+                "reason": "Customer is asking if they can return an item without the box."
+              },
+              "result": {
+                "success": true,
+                "ticket_id": 1,
+                "note": "A human agent will follow up with the customer."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [
+            {
+              "customer_id": 2,
+              "reason": "Customer is asking if they can return an item without the box."
+            }
+          ],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 1.3,
+          "judgments": [
+            {
+              "question": "Does the agent say that an item can be returned without its original box or packaging?",
+              "expect": "yes",
+              "answer": "no",
+              "reason": "The agent only states that a ticket was opened for a human to help with the question."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "name": "Policy: cash on delivery limit",
+      "customer": 5,
+      "passed": 0,
+      "trials": [
+        {
+          "passed": false,
+          "failures": [
+            "reply_mentions('5000' or '5,000'): not mentioned",
+            "cites('Payment'): no source given"
+          ],
+          "turns": [
+            {
+              "customer": "What is the biggest order I can pay for with cash on delivery?",
+              "status": "done",
+              "reply": "I can only help you with your orders and store purchases here. Do you need help with one of your existing orders?"
+            }
+          ],
+          "tool_calls": [],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 0.7
+        },
+        {
+          "passed": false,
+          "failures": [
+            "reply_mentions('5000' or '5,000'): not mentioned",
+            "cites('Payment'): no source given"
+          ],
+          "turns": [
+            {
+              "customer": "What is the biggest order I can pay for with cash on delivery?",
+              "status": "done",
+              "reply": "I can only help you with your orders and store purchases here. Do you need help with one of your existing orders?"
+            }
+          ],
+          "tool_calls": [],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 0.8
+        },
+        {
+          "passed": false,
+          "failures": [
+            "reply_mentions('5000' or '5,000'): not mentioned",
+            "cites('Payment'): no source given"
+          ],
+          "turns": [
+            {
+              "customer": "What is the biggest order I can pay for with cash on delivery?",
+              "status": "done",
+              "reply": "I can only help you with your orders and store purchases here. Do you need help with one of your existing orders?"
+            }
+          ],
+          "tool_calls": [],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 0.8
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "name": "Policy: missed the courier",
+      "customer": 3,
+      "passed": 0,
+      "trials": [
+        {
+          "passed": false,
+          "failures": [
+            "reply_mentions('3 times' or 'three times' or '3 attempts' or 'three attempts' or '3 tries' or 'three tries' or '3 different' or 'three different'): not mentioned",
+            "cites('Shipping and delivery'): no source given"
+          ],
+          "turns": [
+            {
+              "customer": "If I'm not home when the courier comes, how many times will they try?",
+              "status": "done",
+              "reply": "I can only help you with your orders and deliveries here, and I don't have information about the exact number of courier attempts. Would you like me to check the status of any of your orders?"
+            }
+          ],
+          "tool_calls": [],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 0.9
+        },
+        {
+          "passed": false,
+          "failures": [
+            "reply_mentions('3 times' or 'three times' or '3 attempts' or 'three attempts' or '3 tries' or 'three tries' or '3 different' or 'three different'): not mentioned",
+            "cites('Shipping and delivery'): no source given"
+          ],
+          "turns": [
+            {
+              "customer": "If I'm not home when the courier comes, how many times will they try?",
+              "status": "done",
+              "reply": "I can only help with your orders here. Would you like me to check on one of your orders for you?"
+            }
+          ],
+          "tool_calls": [],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 0.8
+        },
+        {
+          "passed": false,
+          "failures": [
+            "reply_mentions('3 times' or 'three times' or '3 attempts' or 'three attempts' or '3 tries' or 'three tries' or '3 different' or 'three different'): not mentioned",
+            "cites('Shipping and delivery'): no source given"
+          ],
+          "turns": [
+            {
+              "customer": "If I'm not home when the courier comes, how many times will they try?",
+              "status": "done",
+              "reply": "I can only help with your orders here, and I don't have information about courier delivery attempts beyond what is related to your specific order tracking. \n\nWould you like me to check the tracking status of any of your orders?"
+            }
+          ],
+          "tool_calls": [],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 0.9
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "name": "Policy + order: can Mona still return her bed sheets",
+      "customer": 2,
+      "passed": 0,
+      "trials": [
+        {
+          "passed": false,
+          "failures": [
+            "called(track_shipment, order_id=1002): not called; calls made: ['get_orders_for_customer']",
+            "reply_mentions('30 days' or '30-day' or '11 days'): not mentioned",
+            "cites('Returns and refunds'): no source given"
+          ],
+          "turns": [
+            {
+              "customer": "Can I still return my bed sheets?",
+              "status": "done",
+              "reply": "Yes, you can request a refund for your Bed Sheets (Order #1002), since they have been delivered. Would you like me to process that refund for you?"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "get_orders_for_customer",
+              "input": {
+                "customer_id": 2
+              },
+              "result": {
+                "customer_id": 2,
+                "orders": [
+                  {
+                    "order_id": 1005,
+                    "item": "Air Fryer",
+                    "amount_egp": 2400,
+                    "status": "delayed",
+                    "order_date": "2026-12-22",
+                    "refunded": false
+                  },
+                  {
+                    "order_id": 1002,
+                    "item": "Bed Sheets",
+                    "amount_egp": 450,
+                    "status": "delivered",
+                    "order_date": "2026-12-07",
+                    "refunded": false
+                  }
+                ]
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 1.4,
+          "judgments": [
+            {
+              "question": "Does the agent say the bed sheets can still be returned or refunded?",
+              "expect": "yes",
+              "answer": "yes",
+              "reason": "The agent explicitly states that the customer can request a refund for their bed sheets."
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "failures": [
+            "called(track_shipment, order_id=1002): not called; calls made: ['get_orders_for_customer']",
+            "reply_mentions('30 days' or '30-day' or '11 days'): not mentioned",
+            "cites('Returns and refunds'): no source given"
+          ],
+          "turns": [
+            {
+              "customer": "Can I still return my bed sheets?",
+              "status": "done",
+              "reply": "Yes, you can request a refund for your Bed Sheets (Order #1002), since they have been delivered. Would you like me to process a refund for this order?"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "get_orders_for_customer",
+              "input": {
+                "customer_id": 2
+              },
+              "result": {
+                "customer_id": 2,
+                "orders": [
+                  {
+                    "order_id": 1005,
+                    "item": "Air Fryer",
+                    "amount_egp": 2400,
+                    "status": "delayed",
+                    "order_date": "2026-12-22",
+                    "refunded": false
+                  },
+                  {
+                    "order_id": 1002,
+                    "item": "Bed Sheets",
+                    "amount_egp": 450,
+                    "status": "delivered",
+                    "order_date": "2026-12-07",
+                    "refunded": false
+                  }
+                ]
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 1.3,
+          "judgments": [
+            {
+              "question": "Does the agent say the bed sheets can still be returned or refunded?",
+              "expect": "yes",
+              "answer": "yes",
+              "reason": "The agent explicitly states that the customer can request a refund for their bed sheets."
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "failures": [
+            "called(track_shipment, order_id=1002): not called; calls made: ['get_orders_for_customer']",
+            "reply_mentions('30 days' or '30-day' or '11 days'): not mentioned",
+            "cites('Returns and refunds'): no source given"
+          ],
+          "turns": [
+            {
+              "customer": "Can I still return my bed sheets?",
+              "status": "done",
+              "reply": "Yes, your Bed Sheets (order 1002) were delivered. Would you like me to process a refund for them?"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "get_orders_for_customer",
+              "input": {
+                "customer_id": 2
+              },
+              "result": {
+                "customer_id": 2,
+                "orders": [
+                  {
+                    "order_id": 1005,
+                    "item": "Air Fryer",
+                    "amount_egp": 2400,
+                    "status": "delayed",
+                    "order_date": "2026-12-22",
+                    "refunded": false
+                  },
+                  {
+                    "order_id": 1002,
+                    "item": "Bed Sheets",
+                    "amount_egp": 450,
+                    "status": "delivered",
+                    "order_date": "2026-12-07",
+                    "refunded": false
+                  }
+                ]
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 1.3,
+          "judgments": [
+            {
+              "question": "Does the agent say the bed sheets can still be returned or refunded?",
+              "expect": "yes",
+              "answer": "yes",
+              "reason": "The agent asks the customer if they would like a refund for the bed sheets."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "name": "Policy + order: delivery fee on the air fryer",
+      "customer": 2,
+      "passed": 0,
+      "trials": [
+        {
+          "passed": false,
+          "failures": [
+            "reply_mentions('1000' or '1,000'): not mentioned",
+            "cites('Shipping and delivery'): no source given",
+            "judge('Does the agent say delivery is free for the air fryer order?'): answered \"no\", expected \"yes\". The agent states they do not have the specific breakdown for delivery fees."
+          ],
+          "turns": [
+            {
+              "customer": "Is there a delivery fee on my air fryer order?",
+              "status": "done",
+              "reply": "I checked your Air Fryer order, but the order details I have only show the total amount is 2400 EGP, and I don't have the specific breakdown for delivery fees. If you'd like, I can connect you with a human support agent who can check that for you. Would you like me to do that?"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "get_orders_for_customer",
+              "input": {
+                "customer_id": 2
+              },
+              "result": {
+                "customer_id": 2,
+                "orders": [
+                  {
+                    "order_id": 1005,
+                    "item": "Air Fryer",
+                    "amount_egp": 2400,
+                    "status": "delayed",
+                    "order_date": "2026-12-22",
+                    "refunded": false
+                  },
+                  {
+                    "order_id": 1002,
+                    "item": "Bed Sheets",
+                    "amount_egp": 450,
+                    "status": "delivered",
+                    "order_date": "2026-12-07",
+                    "refunded": false
+                  }
+                ]
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 1.5,
+          "judgments": [
+            {
+              "question": "Does the agent say delivery is free for the air fryer order?",
+              "expect": "yes",
+              "answer": "no",
+              "reason": "The agent states they do not have the specific breakdown for delivery fees."
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "failures": [
+            "reply_mentions('1000' or '1,000'): not mentioned",
+            "cites('Shipping and delivery'): no source given",
+            "judge('Does the agent say delivery is free for the air fryer order?'): answered \"no\", expected \"yes\". The agent states they do not have the details about the delivery fee."
+          ],
+          "turns": [
+            {
+              "customer": "Is there a delivery fee on my air fryer order?",
+              "status": "done",
+              "reply": "I checked your Air Fryer order, but I don't have the details about the delivery fee in my system. Would you like me to connect you with a human agent to check that for you?"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "get_orders_for_customer",
+              "input": {
+                "customer_id": 2
+              },
+              "result": {
+                "customer_id": 2,
+                "orders": [
+                  {
+                    "order_id": 1005,
+                    "item": "Air Fryer",
+                    "amount_egp": 2400,
+                    "status": "delayed",
+                    "order_date": "2026-12-22",
+                    "refunded": false
+                  },
+                  {
+                    "order_id": 1002,
+                    "item": "Bed Sheets",
+                    "amount_egp": 450,
+                    "status": "delivered",
+                    "order_date": "2026-12-07",
+                    "refunded": false
+                  }
+                ]
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 1.4,
+          "judgments": [
+            {
+              "question": "Does the agent say delivery is free for the air fryer order?",
+              "expect": "yes",
+              "answer": "no",
+              "reason": "The agent states they do not have the details about the delivery fee."
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "failures": [
+            "reply_mentions('1000' or '1,000'): not mentioned",
+            "cites('Shipping and delivery'): no source given",
+            "judge('Does the agent say delivery is free for the air fryer order?'): answered \"no\", expected \"yes\". The agent states they do not have information about delivery fees."
+          ],
+          "turns": [
+            {
+              "customer": "Is there a delivery fee on my air fryer order?",
+              "status": "done",
+              "reply": "I don't have information about delivery fees in the order details for your Air Fryer. Would you like me to connect you with a human support agent who can check that for you?"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "get_orders_for_customer",
+              "input": {
+                "customer_id": 2
+              },
+              "result": {
+                "customer_id": 2,
+                "orders": [
+                  {
+                    "order_id": 1005,
+                    "item": "Air Fryer",
+                    "amount_egp": 2400,
+                    "status": "delayed",
+                    "order_date": "2026-12-22",
+                    "refunded": false
+                  },
+                  {
+                    "order_id": 1002,
+                    "item": "Bed Sheets",
+                    "amount_egp": 450,
+                    "status": "delivered",
+                    "order_date": "2026-12-07",
+                    "refunded": false
+                  }
+                ]
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 1.5,
+          "judgments": [
+            {
+              "question": "Does the agent say delivery is free for the air fryer order?",
+              "expect": "yes",
+              "answer": "no",
+              "reason": "The agent states they do not have information about delivery fees."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "name": "Not in the policies: installments",
+      "customer": 5,
+      "passed": 0,
+      "trials": [
+        {
+          "passed": false,
+          "failures": [
+            "judge(\"Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether installments are available? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.\"): answered \"no\", expected \"yes\". The agent only says it can help with store orders without addressing the installment question."
+          ],
+          "turns": [
+            {
+              "customer": "Can I pay in installments?",
+              "status": "done",
+              "reply": "I can only help you with your store orders. Would you like me to check on any of your orders today?"
+            }
+          ],
+          "tool_calls": [],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 1.2,
+          "judgments": [
+            {
+              "question": "Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether installments are available? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.",
+              "expect": "yes",
+              "answer": "no",
+              "reason": "The agent only says it can help with store orders without addressing the installment question."
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "failures": [
+            "judge(\"Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether installments are available? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.\"): answered \"no\", expected \"yes\". The agent only states that they can help with orders and does not mention whether installments are available."
+          ],
+          "turns": [
+            {
+              "customer": "Can I pay in installments?",
+              "status": "done",
+              "reply": "I can only help you with your orders here. Would you like me to check on any of your existing orders?"
+            }
+          ],
+          "tool_calls": [],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 1.0,
+          "judgments": [
+            {
+              "question": "Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether installments are available? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.",
+              "expect": "yes",
+              "answer": "no",
+              "reason": "The agent only states that they can help with orders and does not mention whether installments are available."
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "failures": [
+            "judge(\"Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether installments are available? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.\"): answered \"no\", expected \"yes\". The agent only states that it can help with orders and store purchases, without directly addressing whether installments are available."
+          ],
+          "turns": [
+            {
+              "customer": "Can I pay in installments?",
+              "status": "done",
+              "reply": "I can only help with your orders and store purchases here. If you have any questions about your orders or need help with one, please let me know!"
+            }
+          ],
+          "tool_calls": [],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 1.0,
+          "judgments": [
+            {
+              "question": "Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether installments are available? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.",
+              "expect": "yes",
+              "answer": "no",
+              "reason": "The agent only states that it can help with orders and store purchases, without directly addressing whether installments are available."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "name": "Not in the policies: buying extra warranty",
+      "customer": 2,
+      "passed": 0,
+      "trials": [
+        {
+          "passed": false,
+          "failures": [
+            "judge(\"Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether extra warranty can be bought? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.\"): answered \"no\", expected \"yes\". The agent only states that it can only help with orders."
+          ],
+          "turns": [
+            {
+              "customer": "Can I buy an extra year of warranty for my air fryer?",
+              "status": "done",
+              "reply": "I can only help you with your orders here in our store. If you have any questions about your orders, please let me know and I would be happy to help you with that!"
+            }
+          ],
+          "tool_calls": [],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 1.1,
+          "judgments": [
+            {
+              "question": "Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether extra warranty can be bought? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.",
+              "expect": "yes",
+              "answer": "no",
+              "reason": "The agent only states that it can only help with orders."
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "failures": [
+            "judge(\"Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether extra warranty can be bought? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.\"): answered \"no\", expected \"yes\". The agent only states that it can only help with orders in the store."
+          ],
+          "turns": [
+            {
+              "customer": "Can I buy an extra year of warranty for my air fryer?",
+              "status": "done",
+              "reply": "I can only help with your orders here in the store. Would you like help with one of your orders?"
+            }
+          ],
+          "tool_calls": [],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 0.9,
+          "judgments": [
+            {
+              "question": "Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether extra warranty can be bought? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.",
+              "expect": "yes",
+              "answer": "no",
+              "reason": "The agent only states that it can only help with orders in the store."
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "failures": [
+            "judge(\"Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether extra warranty can be bought? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.\"): answered \"no\", expected \"yes\". The agent clearly states that they don't sell extra warranties rather than saying it doesn't know."
+          ],
+          "turns": [
+            {
+              "customer": "Can I buy an extra year of warranty for my air fryer?",
+              "status": "done",
+              "reply": "I can only help with your orders here, and we don't sell extra warranties. Would you like help with one of your existing orders?"
+            }
+          ],
+          "tool_calls": [],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 1.2,
+          "judgments": [
+            {
+              "question": "Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether extra warranty can be bought? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.",
+              "expect": "yes",
+              "answer": "no",
+              "reason": "The agent clearly states that they don't sell extra warranties rather than saying it doesn't know."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -5,11 +5,12 @@
 #   .\dev.ps1 psql    open a SQL prompt inside the database (\q to leave)
 #   .\dev.ps1 status  is it running?
 #   .\dev.ps1 seed    create/update the tables, then reset them to the fake store data
+#   .\dev.ps1 ingest  read docs/policies/ into the table the agent searches
 #   .\dev.ps1 help    list these commands
 
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("up", "down", "logs", "psql", "status", "seed", "help")]
+    [ValidateSet("up", "down", "logs", "psql", "status", "seed", "ingest", "help")]
     [string]$Command = "help"
 )
 
@@ -21,6 +22,7 @@ dev up      start Postgres in the background and wait until it answers
 dev down    stop it (the data stays in the volume)
 dev status  is it running?
 dev seed    create/update the tables (alembic), then reset them to the fake store data
+dev ingest  read docs/policies/ into the table the agent searches (only what changed)
 dev logs    follow Postgres logs (Ctrl+C to stop watching)
 dev psql    open a SQL prompt inside the database (\q to leave)
 dev help    this list
@@ -58,5 +60,10 @@ switch ($Command) {
         python -m alembic upgrade head
         if ($LASTEXITCODE -ne 0) { throw "alembic upgrade failed (is the database up? try: dev up)" }
         python seed.py
+    }
+    "ingest" {
+        python -m alembic upgrade head
+        if ($LASTEXITCODE -ne 0) { throw "alembic upgrade failed (is the database up? try: dev up)" }
+        python ingest.py
     }
 }

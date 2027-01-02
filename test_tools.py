@@ -6,13 +6,18 @@ The test database (support_test) is reset before and after, so the tests always 
 
 import json
 import sys
+from datetime import date, timedelta
 
 # Postgres: this process uses support_test, never support (see test_database.py).
 import test_database  # noqa: E402
 test_database.use_test_database()
 test_database.reset()
 
+from database import Session
+from models import Order
+from providers import EmbeddingError
 from test_database import print_table
+import tools
 from tools import (
     cancel_order,
     escalate_to_human,
@@ -114,6 +119,35 @@ check("  ...and no money moved yet", {"error": "refunded"} if order_1003["refund
 check("Refund delayed order 1006 (not cancelled yet)", refund_order(4, 1006), "error")
 check("Refund shipped order 1008", refund_order(5, 1008), "error")
 
+section("refund_order: 30 days from delivery")
+
+
+def delivered_days_ago(order_id, days):
+    """Pretend the order arrived this many days ago."""
+    with Session.begin() as session:
+        order = session.get(Order, order_id)
+        order.expected_delivery = date.today() - timedelta(days=days)
+        order.order_date = order.expected_delivery - timedelta(days=5)
+
+
+delivered_days_ago(1001, 30)
+check("Delivered 30 days ago: the last day, still accepted", refund_order(1, 1001), "approval_required")
+delivered_days_ago(1001, 31)
+late = refund_order(1, 1001, approve_refund=yes)
+check("Delivered 31 days ago: refused, even with a supervisor who says yes", late, "error")
+check("  ...because of the 30 days", {} if "within 30 days" in late["error"] else {"error": "other reason"}, "ok")
+recorded.clear()
+check("  ...and nothing is sent to a supervisor",
+      refund_order(1, 1001, request_approval=lambda details: recorded.append(details) or "ap_test"), "error")
+check("  ...(no request was recorded)", {"error": "recorded"} if recorded else {}, "ok")
+yesterday = date.today() - timedelta(days=1)
+check("The model can't pass its own request date",
+      run_tool("refund_order", {"customer_id": 1, "order_id": 1001, "requested_on": yesterday}), "error")
+order_1001 = next(o for o in get_orders_for_customer(1)["orders"] if o["order_id"] == 1001)
+check("  ...and no money moved", {"error": "refunded"} if order_1001["refunded"] else {}, "ok")
+check("Asked yesterday (day 30), approved today (day 31): accepted",
+      refund_order(1, 1001, approve_refund=yes, requested_on=yesterday), "ok")
+
 section("escalate_to_human")
 check("Ticket for a known customer", escalate_to_human("Air fryer arrived broken", 2), "ok")
 check("Ticket without a customer", escalate_to_human("Caller refused to give a phone number"), "ok")
@@ -153,6 +187,49 @@ check("  ...and the model's own request was left as it wrote it",
       {} if inp == {"customer_id": 4, "order_id": 1005} else {"error": "changed"}, "ok")
 check("Without customer_id (terminal, web page) the phone lookup still works",
       run_tool("get_customer_by_phone", {"phone": "01098765432"}), "ok")
+
+section("The return window in track_shipment agrees with refund_order")
+for days, expected in [(30, True), (31, False)]:
+    with Session.begin() as session:
+        order = session.get(Order, 1002)
+        order.expected_delivery = date.today() - timedelta(days=days)
+        order.refunded = False  # an earlier test, or the round before, refunded it
+    tracking = track_shipment(2, 1002)
+    refundable = outcome(refund_order(2, 1002, approve_refund=supervisor_says(False))) != "error"
+    check(f"Delivered {days} days ago: can_still_be_returned is {expected}, and so is the refund",
+          {} if (tracking["can_still_be_returned"], refundable) == (expected, expected)
+          else {"error": f"{tracking}, refundable: {refundable}"}, "ok")
+
+section("search_policies (the search itself is faked: see test_search.py)")
+searched = []
+
+
+def fake_search(question):
+    searched.append(question)
+    return [{"document": "Warranty", "section": "Warranty periods", "content": "2 years.", "distance": 0.2}]
+
+
+def gemini_down(question):
+    raise EmbeddingError("HTTP 503 secret details")
+
+
+tools.search = fake_search
+found = run_tool("search_policies", {"question": "Warranty on a lamp?"}, customer_id=2)
+check("Works for a logged-in customer (no customer_id is pushed into it)", found, "ok")
+check("  ...and returns the text with its document, for the source",
+      {} if found.get("sections") == [{"document": "Warranty", "section": "Warranty periods",
+                                       "text": "2 years."}] else {"error": f"got {found}"}, "ok")
+check("  ...for the question the model asked",
+      {} if searched == ["Warranty on a lamp?"] else {"error": f"searched {searched}"}, "ok")
+check("Empty question", run_tool("search_policies", {"question": "  "}), "error")
+tools.search = gemini_down
+down = run_tool("search_policies", {"question": "Warranty?"}, customer_id=2)
+check("Gemini is down: a plain error, not a crash", down, "error")
+check("  ...without the technical details",
+      {"error": "leaked"} if "503" in down["error"] else {}, "ok")
+tools.search = lambda question: []
+check("Nobody filled the table: an error, not 'no such policy'",
+      run_tool("search_policies", {"question": "Warranty?"}), "error")
 
 section("Database after the tests")
 print_table(

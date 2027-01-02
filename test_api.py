@@ -73,6 +73,7 @@ import models    # noqa: E402
 from sqlalchemy import text  # noqa: E402
 
 import api   # noqa: E402
+import tools  # noqa: E402
 import auth  # noqa: E402
 
 client = TestClient(api.app)
@@ -265,6 +266,18 @@ lost = json.loads(model.requests[-1][-1]["content"][0]["content"])["approval_id"
 check("A refund request from a failed turn is dropped",
       call("POST", f"/conversations/{broken}/approvals/{lost}", supervisor, {"decision": "approve"}), NO_APPROVAL)
 
+section("Policy questions")
+tools.search = lambda question: [{"document": "Warranty", "section": "Warranty periods",
+                                  "content": "Home appliances have a 2-year warranty.", "distance": 0.2}]
+status, body = call("POST", "/conversations", mona)
+policy_chat = body["id"]
+status, body = send(mona, policy_chat, "How long is the warranty on my air fryer?",
+                    uses_tool("search_policies", question="Warranty on an air fryer?"),
+                    says("2 years.\nSource: Warranty"))
+check("A policy question is answered", (status, body["reply"]), (200, "2 years.\nSource: Warranty"))
+check("  ...and the model was given the policy text",
+      "2-year warranty" in model.requests[-1][-1]["content"][0]["content"], True)
+
 section("Approvals")
 check("Nothing waiting: 200 and an empty list (the dropped request isn't there either)",
       call("GET", "/approvals", supervisor), (200, {"approvals": [], "total": 0}))
@@ -337,13 +350,18 @@ status, body = call("GET", "/approvals?limit=1", supervisor)
 check("limit=1: only the oldest, but total counts all",
       (status, [a["id"] for a in body["approvals"]], body["total"]), (200, [second], 2))
 decide = f"/conversations/{yasmins}/approvals/{second}"
+# She asked yesterday, on the last of the 30 days; the supervisor only decides today, day 31.
+# The request was in time, so the approval below must still refund it.
+with database.Session.begin() as session:
+    session.get(models.Order, 1003).expected_delivery = datetime.now().date() - timedelta(days=31)
+    session.get(models.Approval, second).created_at -= timedelta(days=1)
 model.script = [model_is_down()]  # the decision must stand even if the agent can't announce it
 check("Supervisor approves while the model is down: the decision still counts",
       call("POST", decide, supervisor, approve),
       (200, {"approval": {"id": second, "action": "refund", "order_id": 1003, "amount": 1800,
                           "status": "approved"},
              "refunded": True, "outcome": "approved, 1800 EGP refunded", "customer_message": None}))
-check("  ...and the money was refunded", refunded(1003), True)
+check("  ...and the money was refunded, since she asked within the 30 days", refunded(1003), True)
 check("Approving again: 409", call("POST", decide, supervisor, approve), (409, {"detail": "Already approved"}))
 check("The approved list",
       [a["id"] for a in call("GET", "/approvals?status=approved", supervisor)[1]["approvals"]], [second])
