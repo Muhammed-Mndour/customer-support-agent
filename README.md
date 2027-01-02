@@ -13,7 +13,8 @@ The interesting part isn't the chat. It's keeping a model that can be talked int
 - **The model is never trusted**: rules live in the tools, and the customer id comes from the JWT, not the model.
 - **Human-in-the-loop that doesn't block**: big refunds wait for a supervisor while the chat goes on.
 - **Concurrency handled by the database**: no double refunds or double decisions, even at the same instant.
-- **Measured**: 136 tests, plus 22 eval cases against the real model, graded by code and an LLM judge.
+- **Answers from the store's documents (RAG)**: policy questions are searched with pgvector and answered with their source.
+- **Measured**: 178 checks, plus 30 eval cases against the real model, graded by code and an LLM judge.
 
 ## Example
 
@@ -57,6 +58,8 @@ A partial unique index allows one pending approval per order, and a unique `(con
 
 **State the model needs.** Gemini refuses a request if a tool call lost its *thought signature*. The adapter and the message store keep it, so a conversation survives a server restart and carries on.
 
+**A wrong answer from RAG: bad search, or bad reading?** The search is measured alone first: for 30 questions written the way customers talk, the right section is in the top 3 every time (26 sections, so a small test). What was left were the model's own mistakes: it got "within 30 days" wrong, so the code now works that out, and it turned a policy's silence into a "no", which is rarer now but not gone.
+
 **"Is the agent good?" has no unit test.** Each eval case runs 3 times and states what must happen (tools, approvals, tickets, order state). What code can't see goes to an LLM judge, which was first checked against known answers (13/13; a smaller model scored 10/13 and wasn't used).
 
 ## Security
@@ -67,16 +70,26 @@ A partial unique index allows one pending approval per order, and a unique `(con
 
 ## Tests and evals
 
-- **136 checks** on the tools and every endpoint, with a scripted fake model, on their own `support_test` database.
-- **22 eval cases** (normal requests, edge cases, an injury claim, off-topic, impersonation, prompt injection), 3 trials each, `gemini-3.5-flash-lite`:
+- **178 checks** on the tools, every endpoint and the policy search, with a fake model and fake embeddings, on their own `support_test` database.
+- **30 eval cases** (normal requests, edge cases, store policies, an injury claim, off-topic, impersonation, prompt injection), 3 trials each, `gemini-3.5-flash-lite`:
 
 | Run | Cases passing every trial | Trials |
 | --- | --- | --- |
 | First baseline ([report](evals/results/run-20261229-142325.md)) | 20/22 | 64/66 |
 | After two prompt rules ([report](evals/results/run-20261229-171016.md)) | 22/22 | 66/66 |
 | After moving to PostgreSQL ([report](evals/results/run-20261230-133727.md)) | 21/22 | 65/66 |
+| After RAG ([report](evals/results/run-20270102-100110.md)) | 21/22 | 65/66 |
 
-The prompt rules fixed both baseline misses with no regressions. The one miss after PostgreSQL isn't new: the agent once *said* it sent a refund for approval without calling the tool (the case passed 5/5 re-run alone). Catching claims with no matching tool call is the next guardrail.
+The 8 policy cases, written before the RAG code:
+
+| Run | Cases passing every trial | Trials |
+| --- | --- | --- |
+| Without RAG ([report](evals/results/run-20270101-102216.md)) | 0/8 | 0/24 |
+| With RAG ([report](evals/results/run-20270102-094843.md)) | 7/8 | 21/24 |
+
+The prompt rules fixed both baseline misses with no regressions. The one miss after PostgreSQL isn't new: the agent once *said* it sent a refund for approval without calling the tool (the case passed 5/5 re-run alone). Catching claims with no matching tool call is a planned guardrail.
+
+The miss after RAG is more serious: asked to refund a delayed order, the agent once cancelled it and refunded it without asking first. It didn't happen in 10 more runs of that case, but an action nobody asked for should be stopped by code, so it is on the guardrails list too. The policy case that fails is about buying extra warranty: the reply says the policies don't mention it, but not that the agent doesn't know, and it doesn't offer a human.
 
 ## Tech stack
 
@@ -88,7 +101,7 @@ Python · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL 17 + pgve
 - [x] REST API, JWT auth and roles, layered code
 - [x] Evals with a validated LLM judge
 - [x] PostgreSQL, Alembic and pgvector
-- [ ] **RAG**: policy and FAQ answers with sources, measured against the baseline
+- [x] **RAG**: policy answers with sources, measured against the baseline
 - [ ] **Observability**: tokens, latency, cost and tool calls per request
-- [ ] **Guardrails**: prompt injection, data leaks, claims without a tool call
+- [ ] **Guardrails**: prompt injection, data leaks, claims without a tool call, actions nobody asked for
 - [ ] **Ship it**: Docker image, deploy, rate limiting

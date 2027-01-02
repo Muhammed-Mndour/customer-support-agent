@@ -115,7 +115,7 @@ They need the database up but no model key. They use `support_test`, emptied and
 refilled on every run, so your data in `support` is never touched.
 
 ```bash
-python evals/run_evals.py          # 22 cases x 3 trials against the real model
+python evals/run_evals.py          # 30 cases x 3 trials against the real model
 python evals/run_evals.py 2 15     # only these cases
 python evals/run_evals.py --trials 1 15
 ```
@@ -126,5 +126,5 @@ The policy search is measured alone, without the agent (a few seconds, needs a G
 python evals/run_retrieval.py      # 30 questions: is the right section in the first 3?
 ```
 
-A full run is about 265 model requests (Gemini's free tier allows 500 a day). Each
+A full run is about 350 model requests (Gemini's free tier allows 500 a day). Each
 run saves a JSON file and a readable report in `evals/results/`.

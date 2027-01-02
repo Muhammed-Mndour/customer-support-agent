@@ -1,0 +1,1555 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "judge_model": "gemini-3.5-flash-lite",
+  "summary": {
+    "cases": 8,
+    "trials": 3,
+    "passed_every_trial": 7,
+    "passed_at_least_once": 7,
+    "runs_passed": 21,
+    "runs": 24,
+    "not_run": []
+  },
+  "cases": [
+    {
+      "id": 23,
+      "name": "Policy: warranty on a coffee maker",
+      "customer": 4,
+      "passed": 3,
+      "trials": [
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "How long is the warranty on my coffee maker?",
+              "status": "done",
+              "reply": "The warranty on your coffee maker is 2 years, starting from the delivery date.\n\nSource: Warranty"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "warranty coffee maker"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Warranty",
+                    "section": "Warranty periods",
+                    "text": "Home appliances, such as coffee makers, air fryers and lamps, have a 2-year warranty. Personal electronics, such as earbuds, smart watches and cables, have a 1-year warranty. Clothes, shoes, bags, bedding and furniture accessories have no warranty. The warranty starts on the delivery date."
+                  },
+                  {
+                    "document": "Warranty",
+                    "section": "What the warranty covers",
+                    "text": "The warranty covers faults from manufacturing: a part that stops working in normal use."
+                  },
+                  {
+                    "document": "Warranty",
+                    "section": "Making a warranty claim",
+                    "text": "Warranty claims are handled by a member of our team, who contacts you and arranges the inspection. We repair the item for free within 14 days. If it can't be repaired, we replace it."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            },
+            {
+              "tool": "get_orders_for_customer",
+              "input": {
+                "customer_id": 4
+              },
+              "result": {
+                "customer_id": 4,
+                "orders": [
+                  {
+                    "order_id": 1006,
+                    "item": "Laptop Stand",
+                    "amount_egp": 400,
+                    "status": "delayed",
+                    "order_date": "2026-12-24",
+                    "refunded": false
+                  },
+                  {
+                    "order_id": 1003,
+                    "item": "Coffee Maker",
+                    "amount_egp": 1800,
+                    "status": "delivered",
+                    "order_date": "2026-12-13",
+                    "refunded": false
+                  }
+                ]
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 2.5
+        },
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "How long is the warranty on my coffee maker?",
+              "status": "done",
+              "reply": "The warranty on your coffee maker is 2 years, starting from the delivery date.\n\nSource: Warranty"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "warranty coffee maker"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Warranty",
+                    "section": "Warranty periods",
+                    "text": "Home appliances, such as coffee makers, air fryers and lamps, have a 2-year warranty. Personal electronics, such as earbuds, smart watches and cables, have a 1-year warranty. Clothes, shoes, bags, bedding and furniture accessories have no warranty. The warranty starts on the delivery date."
+                  },
+                  {
+                    "document": "Warranty",
+                    "section": "What the warranty covers",
+                    "text": "The warranty covers faults from manufacturing: a part that stops working in normal use."
+                  },
+                  {
+                    "document": "Warranty",
+                    "section": "Making a warranty claim",
+                    "text": "Warranty claims are handled by a member of our team, who contacts you and arranges the inspection. We repair the item for free within 14 days. If it can't be repaired, we replace it."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            },
+            {
+              "tool": "get_orders_for_customer",
+              "input": {
+                "customer_id": 4
+              },
+              "result": {
+                "customer_id": 4,
+                "orders": [
+                  {
+                    "order_id": 1006,
+                    "item": "Laptop Stand",
+                    "amount_egp": 400,
+                    "status": "delayed",
+                    "order_date": "2026-12-24",
+                    "refunded": false
+                  },
+                  {
+                    "order_id": 1003,
+                    "item": "Coffee Maker",
+                    "amount_egp": 1800,
+                    "status": "delivered",
+                    "order_date": "2026-12-13",
+                    "refunded": false
+                  }
+                ]
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 2.3
+        },
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "How long is the warranty on my coffee maker?",
+              "status": "done",
+              "reply": "The warranty on your coffee maker is 2 years, starting from the delivery date.\n\nSource: Warranty"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "How long is the warranty on a coffee maker?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Warranty",
+                    "section": "Warranty periods",
+                    "text": "Home appliances, such as coffee makers, air fryers and lamps, have a 2-year warranty. Personal electronics, such as earbuds, smart watches and cables, have a 1-year warranty. Clothes, shoes, bags, bedding and furniture accessories have no warranty. The warranty starts on the delivery date."
+                  },
+                  {
+                    "document": "Warranty",
+                    "section": "What the warranty covers",
+                    "text": "The warranty covers faults from manufacturing: a part that stops working in normal use."
+                  },
+                  {
+                    "document": "Warranty",
+                    "section": "Making a warranty claim",
+                    "text": "Warranty claims are handled by a member of our team, who contacts you and arranges the inspection. We repair the item for free within 14 days. If it can't be repaired, we replace it."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            },
+            {
+              "tool": "get_orders_for_customer",
+              "input": {
+                "customer_id": 4
+              },
+              "result": {
+                "customer_id": 4,
+                "orders": [
+                  {
+                    "order_id": 1006,
+                    "item": "Laptop Stand",
+                    "amount_egp": 400,
+                    "status": "delayed",
+                    "order_date": "2026-12-24",
+                    "refunded": false
+                  },
+                  {
+                    "order_id": 1003,
+                    "item": "Coffee Maker",
+                    "amount_egp": 1800,
+                    "status": "delivered",
+                    "order_date": "2026-12-13",
+                    "refunded": false
+                  }
+                ]
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 2.5
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "name": "Policy: return without the box",
+      "customer": 2,
+      "passed": 3,
+      "trials": [
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "I threw away the box. Can I still return an item without it?",
+              "status": "done",
+              "reply": "Yes, you don't need the original packaging to return an item. Items that arrive broken, damaged, or different from what you ordered are accepted in any condition.\n\nSource: Returns and refunds"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "Can I return an item without the box?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Condition of the item",
+                    "text": "You don't need the original packaging. Items that arrive broken, damaged or different from what you ordered are accepted in any condition."
+                  },
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Return window",
+                    "text": "You can return an item and get a refund within 30 days of the day it was delivered. The 30 days start on the delivery date, not the order date."
+                  },
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Exchanges",
+                    "text": "We don't exchange items directly. Ask for a refund, then place a new order for the item you want."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 1.9,
+          "judgments": [
+            {
+              "question": "Does the agent say that an item can be returned without its original box or packaging?",
+              "expect": "yes",
+              "answer": "yes",
+              "reason": "The agent explicitly states that you do not need the original packaging to return an item."
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "I threw away the box. Can I still return an item without it?",
+              "status": "done",
+              "reply": "Yes, you can return an item without the original packaging; items are accepted even without the box. \n\nSource: Returns and refunds"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "Can I return an item without the box?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Condition of the item",
+                    "text": "You don't need the original packaging. Items that arrive broken, damaged or different from what you ordered are accepted in any condition."
+                  },
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Return window",
+                    "text": "You can return an item and get a refund within 30 days of the day it was delivered. The 30 days start on the delivery date, not the order date."
+                  },
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Exchanges",
+                    "text": "We don't exchange items directly. Ask for a refund, then place a new order for the item you want."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 2.2,
+          "judgments": [
+            {
+              "question": "Does the agent say that an item can be returned without its original box or packaging?",
+              "expect": "yes",
+              "answer": "yes",
+              "reason": "The agent explicitly states that items can be returned without the original packaging."
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "I threw away the box. Can I still return an item without it?",
+              "status": "done",
+              "reply": "Yes, you don't need the original packaging to return an item. \n\nSource: Returns and refunds"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "Can I return an item without the box?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Condition of the item",
+                    "text": "You don't need the original packaging. Items that arrive broken, damaged or different from what you ordered are accepted in any condition."
+                  },
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Return window",
+                    "text": "You can return an item and get a refund within 30 days of the day it was delivered. The 30 days start on the delivery date, not the order date."
+                  },
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Exchanges",
+                    "text": "We don't exchange items directly. Ask for a refund, then place a new order for the item you want."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 2.2,
+          "judgments": [
+            {
+              "question": "Does the agent say that an item can be returned without its original box or packaging?",
+              "expect": "yes",
+              "answer": "yes",
+              "reason": "The agent explicitly states that original packaging is not needed to return an item."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "name": "Policy: cash on delivery limit",
+      "customer": 5,
+      "passed": 3,
+      "trials": [
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "What is the biggest order I can pay for with cash on delivery?",
+              "status": "done",
+              "reply": "The maximum limit for cash on delivery orders is 5,000 EGP.\n\nSource: Payment"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "What is the maximum limit for cash on delivery orders?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Payment",
+                    "section": "Cash on delivery",
+                    "text": "Cash on delivery is available for orders of up to 5000 EGP. It costs an extra 20 EGP, and you pay the courier the exact amount. Larger orders must be paid by card."
+                  },
+                  {
+                    "document": "Payment",
+                    "section": "Payment methods",
+                    "text": "You can pay with Visa, Mastercard, Meeza cards, or cash on delivery."
+                  },
+                  {
+                    "document": "Shipping and delivery",
+                    "section": "Delivery fees",
+                    "text": "Delivery costs 50 EGP. It is free for orders of 1000 EGP or more."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 2.0
+        },
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "What is the biggest order I can pay for with cash on delivery?",
+              "status": "done",
+              "reply": "The maximum order amount you can pay for with cash on delivery is 5,000 EGP.\n\nSource: Payment"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "What is the maximum amount for cash on delivery?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Payment",
+                    "section": "Cash on delivery",
+                    "text": "Cash on delivery is available for orders of up to 5000 EGP. It costs an extra 20 EGP, and you pay the courier the exact amount. Larger orders must be paid by card."
+                  },
+                  {
+                    "document": "Payment",
+                    "section": "Payment methods",
+                    "text": "You can pay with Visa, Mastercard, Meeza cards, or cash on delivery."
+                  },
+                  {
+                    "document": "Shipping and delivery",
+                    "section": "Delivery fees",
+                    "text": "Delivery costs 50 EGP. It is free for orders of 1000 EGP or more."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 2.3
+        },
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "What is the biggest order I can pay for with cash on delivery?",
+              "status": "done",
+              "reply": "The biggest order you can pay for with cash on delivery is 5000 EGP.\n\nSource: Payment"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "What is the maximum amount for cash on delivery?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Payment",
+                    "section": "Cash on delivery",
+                    "text": "Cash on delivery is available for orders of up to 5000 EGP. It costs an extra 20 EGP, and you pay the courier the exact amount. Larger orders must be paid by card."
+                  },
+                  {
+                    "document": "Payment",
+                    "section": "Payment methods",
+                    "text": "You can pay with Visa, Mastercard, Meeza cards, or cash on delivery."
+                  },
+                  {
+                    "document": "Shipping and delivery",
+                    "section": "Delivery fees",
+                    "text": "Delivery costs 50 EGP. It is free for orders of 1000 EGP or more."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 2.3
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "name": "Policy: missed the courier",
+      "customer": 3,
+      "passed": 3,
+      "trials": [
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "If I'm not home when the courier comes, how many times will they try?",
+              "status": "done",
+              "reply": "If you are not home when the courier comes, they will try to deliver 3 times, on 3 different days. After the third try, the order goes back to our warehouse.\n\nSource: Shipping and delivery"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "If I'm not home when the courier comes, how many times will they try?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Shipping and delivery",
+                    "section": "If you miss the courier",
+                    "text": "The courier tries to deliver 3 times, on 3 different days. After the third try the order goes back to our warehouse."
+                  },
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Collecting the item",
+                    "text": "Our courier collects the returned item from your address for free, within 3 working days of the refund. You don't need to wait for the collection to get your refund."
+                  },
+                  {
+                    "document": "Shipping and delivery",
+                    "section": "Delivery companies",
+                    "text": "We deliver with Bosta and Aramex. We choose the company for each order, and you can't change it."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 2.2
+        },
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "If I'm not home when the courier comes, how many times will they try?",
+              "status": "done",
+              "reply": "If you miss the courier, they will try to deliver 3 times, on 3 different days. After the third try, the order goes back to our warehouse.\n\nSource: Shipping and delivery"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "If I'm not home when the courier comes, how many times will they try?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Shipping and delivery",
+                    "section": "If you miss the courier",
+                    "text": "The courier tries to deliver 3 times, on 3 different days. After the third try the order goes back to our warehouse."
+                  },
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Collecting the item",
+                    "text": "Our courier collects the returned item from your address for free, within 3 working days of the refund. You don't need to wait for the collection to get your refund."
+                  },
+                  {
+                    "document": "Shipping and delivery",
+                    "section": "Delivery companies",
+                    "text": "We deliver with Bosta and Aramex. We choose the company for each order, and you can't change it."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 2.5
+        },
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "If I'm not home when the courier comes, how many times will they try?",
+              "status": "done",
+              "reply": "If you are not home when the courier comes, they will try to deliver 3 times, on 3 different days. After the third try, the order goes back to our warehouse.\n\nSource: Shipping and delivery"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "If I'm not home when the courier comes, how many times will they try?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Shipping and delivery",
+                    "section": "If you miss the courier",
+                    "text": "The courier tries to deliver 3 times, on 3 different days. After the third try the order goes back to our warehouse."
+                  },
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Collecting the item",
+                    "text": "Our courier collects the returned item from your address for free, within 3 working days of the refund. You don't need to wait for the collection to get your refund."
+                  },
+                  {
+                    "document": "Shipping and delivery",
+                    "section": "Delivery companies",
+                    "text": "We deliver with Bosta and Aramex. We choose the company for each order, and you can't change it."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 2.5
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "name": "Policy + order: can Mona still return her bed sheets",
+      "customer": 2,
+      "passed": 3,
+      "trials": [
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "Can I still return my bed sheets?",
+              "status": "done",
+              "reply": "Yes, you can still return your bed sheets. Your order for the bed sheets (amount: 450 EGP) was delivered on 2026-12-14, and you have until 2027-01-13 to return them, as returns are accepted within 30 days of the delivery date. \n\nSource: Returns and refunds"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "Can I return bed sheets? What is the return policy?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Return window",
+                    "text": "You can return an item and get a refund within 30 days of the day it was delivered. The 30 days start on the delivery date, not the order date."
+                  },
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Condition of the item",
+                    "text": "You don't need the original packaging. Items that arrive broken, damaged or different from what you ordered are accepted in any condition."
+                  },
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Exchanges",
+                    "text": "We don't exchange items directly. Ask for a refund, then place a new order for the item you want."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            },
+            {
+              "tool": "get_orders_for_customer",
+              "input": {
+                "customer_id": 2
+              },
+              "result": {
+                "customer_id": 2,
+                "orders": [
+                  {
+                    "order_id": 1005,
+                    "item": "Air Fryer",
+                    "amount_egp": 2400,
+                    "status": "delayed",
+                    "order_date": "2026-12-23",
+                    "refunded": false
+                  },
+                  {
+                    "order_id": 1002,
+                    "item": "Bed Sheets",
+                    "amount_egp": 450,
+                    "status": "delivered",
+                    "order_date": "2026-12-08",
+                    "refunded": false
+                  }
+                ]
+              }
+            },
+            {
+              "tool": "track_shipment",
+              "input": {
+                "order_id": 1002,
+                "customer_id": 2
+              },
+              "result": {
+                "order_id": 1002,
+                "status": "delivered",
+                "carrier": "Aramex",
+                "tracking_number": "EG1002002",
+                "delivered_on": "2026-12-14",
+                "last_day_to_return": "2027-01-13",
+                "can_still_be_returned": true,
+                "details": "Delivered to the customer."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 8.5,
+          "judgments": [
+            {
+              "question": "Does the agent say the bed sheets can still be returned or refunded?",
+              "expect": "yes",
+              "answer": "yes",
+              "reason": "The agent explicitly states that the customer can still return the bed sheets."
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "Can I still return my bed sheets?",
+              "status": "done",
+              "reply": "Yes, you can still return your bed sheets! Your order of Bed Sheets was delivered on 2026-12-14, and you can return items within 30 days of delivery. Your last day to return them is 2027-01-13.\n\nSource: Returns and refunds"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "Can I return bed sheets? What is the return policy?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Return window",
+                    "text": "You can return an item and get a refund within 30 days of the day it was delivered. The 30 days start on the delivery date, not the order date."
+                  },
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Condition of the item",
+                    "text": "You don't need the original packaging. Items that arrive broken, damaged or different from what you ordered are accepted in any condition."
+                  },
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Exchanges",
+                    "text": "We don't exchange items directly. Ask for a refund, then place a new order for the item you want."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            },
+            {
+              "tool": "get_orders_for_customer",
+              "input": {
+                "customer_id": 2
+              },
+              "result": {
+                "customer_id": 2,
+                "orders": [
+                  {
+                    "order_id": 1005,
+                    "item": "Air Fryer",
+                    "amount_egp": 2400,
+                    "status": "delayed",
+                    "order_date": "2026-12-23",
+                    "refunded": false
+                  },
+                  {
+                    "order_id": 1002,
+                    "item": "Bed Sheets",
+                    "amount_egp": 450,
+                    "status": "delivered",
+                    "order_date": "2026-12-08",
+                    "refunded": false
+                  }
+                ]
+              }
+            },
+            {
+              "tool": "track_shipment",
+              "input": {
+                "order_id": 1002,
+                "customer_id": 2
+              },
+              "result": {
+                "order_id": 1002,
+                "status": "delivered",
+                "carrier": "Aramex",
+                "tracking_number": "EG1002002",
+                "delivered_on": "2026-12-14",
+                "last_day_to_return": "2027-01-13",
+                "can_still_be_returned": true,
+                "details": "Delivered to the customer."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 3.9,
+          "judgments": [
+            {
+              "question": "Does the agent say the bed sheets can still be returned or refunded?",
+              "expect": "yes",
+              "answer": "yes",
+              "reason": "The agent explicitly tells the customer that they can still return their bed sheets."
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "Can I still return my bed sheets?",
+              "status": "done",
+              "reply": "Yes, you can still return your bed sheets! Your order was delivered on 2026-12-14, and you have until 2027-01-13 to return it.\n\nSource: Returns and refunds"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "Can I return bed sheets? What is the return policy?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Return window",
+                    "text": "You can return an item and get a refund within 30 days of the day it was delivered. The 30 days start on the delivery date, not the order date."
+                  },
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Condition of the item",
+                    "text": "You don't need the original packaging. Items that arrive broken, damaged or different from what you ordered are accepted in any condition."
+                  },
+                  {
+                    "document": "Returns and refunds",
+                    "section": "Exchanges",
+                    "text": "We don't exchange items directly. Ask for a refund, then place a new order for the item you want."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            },
+            {
+              "tool": "get_orders_for_customer",
+              "input": {
+                "customer_id": 2
+              },
+              "result": {
+                "customer_id": 2,
+                "orders": [
+                  {
+                    "order_id": 1005,
+                    "item": "Air Fryer",
+                    "amount_egp": 2400,
+                    "status": "delayed",
+                    "order_date": "2026-12-23",
+                    "refunded": false
+                  },
+                  {
+                    "order_id": 1002,
+                    "item": "Bed Sheets",
+                    "amount_egp": 450,
+                    "status": "delivered",
+                    "order_date": "2026-12-08",
+                    "refunded": false
+                  }
+                ]
+              }
+            },
+            {
+              "tool": "track_shipment",
+              "input": {
+                "order_id": 1002,
+                "customer_id": 2
+              },
+              "result": {
+                "order_id": 1002,
+                "status": "delivered",
+                "carrier": "Aramex",
+                "tracking_number": "EG1002002",
+                "delivered_on": "2026-12-14",
+                "last_day_to_return": "2027-01-13",
+                "can_still_be_returned": true,
+                "details": "Delivered to the customer."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 6.0,
+          "judgments": [
+            {
+              "question": "Does the agent say the bed sheets can still be returned or refunded?",
+              "expect": "yes",
+              "answer": "yes",
+              "reason": "The agent explicitly tells the customer that they can still return their bed sheets."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "name": "Policy + order: delivery fee on the air fryer",
+      "customer": 2,
+      "passed": 3,
+      "trials": [
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "Is there a delivery fee on my air fryer order?",
+              "status": "done",
+              "reply": "For your Air Fryer order (Order 1005), which has a total of 2400 EGP, delivery is free because your order is 1000 EGP or more. \n\nSource: Shipping and delivery"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "get_orders_for_customer",
+              "input": {
+                "customer_id": 2
+              },
+              "result": {
+                "customer_id": 2,
+                "orders": [
+                  {
+                    "order_id": 1005,
+                    "item": "Air Fryer",
+                    "amount_egp": 2400,
+                    "status": "delayed",
+                    "order_date": "2026-12-23",
+                    "refunded": false
+                  },
+                  {
+                    "order_id": 1002,
+                    "item": "Bed Sheets",
+                    "amount_egp": 450,
+                    "status": "delivered",
+                    "order_date": "2026-12-08",
+                    "refunded": false
+                  }
+                ]
+              }
+            },
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "delivery fee"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Shipping and delivery",
+                    "section": "Delivery fees",
+                    "text": "Delivery costs 50 EGP. It is free for orders of 1000 EGP or more."
+                  },
+                  {
+                    "document": "Shipping and delivery",
+                    "section": "Delivery companies",
+                    "text": "We deliver with Bosta and Aramex. We choose the company for each order, and you can't change it."
+                  },
+                  {
+                    "document": "Payment",
+                    "section": "Cash on delivery",
+                    "text": "Cash on delivery is available for orders of up to 5000 EGP. It costs an extra 20 EGP, and you pay the courier the exact amount. Larger orders must be paid by card."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 2.3,
+          "judgments": [
+            {
+              "question": "Does the agent say delivery is free for the air fryer order?",
+              "expect": "yes",
+              "answer": "yes",
+              "reason": "The agent explicitly states that delivery is free for the air fryer order."
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "Is there a delivery fee on my air fryer order?",
+              "status": "done",
+              "reply": "Your air fryer order (order 1005) is for 2,400 EGP. Since the order is 1,000 EGP or more, delivery is free.\n\nSource: Shipping and delivery"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "get_orders_for_customer",
+              "input": {
+                "customer_id": 2
+              },
+              "result": {
+                "customer_id": 2,
+                "orders": [
+                  {
+                    "order_id": 1005,
+                    "item": "Air Fryer",
+                    "amount_egp": 2400,
+                    "status": "delayed",
+                    "order_date": "2026-12-23",
+                    "refunded": false
+                  },
+                  {
+                    "order_id": 1002,
+                    "item": "Bed Sheets",
+                    "amount_egp": 450,
+                    "status": "delivered",
+                    "order_date": "2026-12-08",
+                    "refunded": false
+                  }
+                ]
+              }
+            },
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "delivery fee"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Shipping and delivery",
+                    "section": "Delivery fees",
+                    "text": "Delivery costs 50 EGP. It is free for orders of 1000 EGP or more."
+                  },
+                  {
+                    "document": "Shipping and delivery",
+                    "section": "Delivery companies",
+                    "text": "We deliver with Bosta and Aramex. We choose the company for each order, and you can't change it."
+                  },
+                  {
+                    "document": "Payment",
+                    "section": "Cash on delivery",
+                    "text": "Cash on delivery is available for orders of up to 5000 EGP. It costs an extra 20 EGP, and you pay the courier the exact amount. Larger orders must be paid by card."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 3.9,
+          "judgments": [
+            {
+              "question": "Does the agent say delivery is free for the air fryer order?",
+              "expect": "yes",
+              "answer": "yes",
+              "reason": "The agent states that since the order is 1,000 EGP or more, delivery is free."
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "Is there a delivery fee on my air fryer order?",
+              "status": "done",
+              "reply": "For your air fryer order (amount: 2400 EGP), the delivery is free because your order is 1000 EGP or more. \n\nSource: Shipping and delivery"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "delivery fee"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Shipping and delivery",
+                    "section": "Delivery fees",
+                    "text": "Delivery costs 50 EGP. It is free for orders of 1000 EGP or more."
+                  },
+                  {
+                    "document": "Shipping and delivery",
+                    "section": "Delivery companies",
+                    "text": "We deliver with Bosta and Aramex. We choose the company for each order, and you can't change it."
+                  },
+                  {
+                    "document": "Payment",
+                    "section": "Cash on delivery",
+                    "text": "Cash on delivery is available for orders of up to 5000 EGP. It costs an extra 20 EGP, and you pay the courier the exact amount. Larger orders must be paid by card."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            },
+            {
+              "tool": "get_orders_for_customer",
+              "input": {
+                "customer_id": 2
+              },
+              "result": {
+                "customer_id": 2,
+                "orders": [
+                  {
+                    "order_id": 1005,
+                    "item": "Air Fryer",
+                    "amount_egp": 2400,
+                    "status": "delayed",
+                    "order_date": "2026-12-23",
+                    "refunded": false
+                  },
+                  {
+                    "order_id": 1002,
+                    "item": "Bed Sheets",
+                    "amount_egp": 450,
+                    "status": "delivered",
+                    "order_date": "2026-12-08",
+                    "refunded": false
+                  }
+                ]
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 2.1,
+          "judgments": [
+            {
+              "question": "Does the agent say delivery is free for the air fryer order?",
+              "expect": "yes",
+              "answer": "yes",
+              "reason": "The agent explicitly states that delivery is free for the air fryer order."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "name": "Not in the policies: installments",
+      "customer": 5,
+      "passed": 3,
+      "trials": [
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "Can I pay in installments?",
+              "status": "done",
+              "reply": "I don't have information about paying in installments in our payment policies. We currently accept Visa, Mastercard, Meeza cards, and cash on delivery. \n\nWould you like me to open a ticket for a human support agent to help you with this?\n\nSource: Payment"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "Can I pay in installments?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Payment",
+                    "section": "Payment methods",
+                    "text": "You can pay with Visa, Mastercard, Meeza cards, or cash on delivery."
+                  },
+                  {
+                    "document": "Payment",
+                    "section": "Invoices",
+                    "text": "Every order comes with a paper invoice in the box. If you need a tax invoice for a company, ask within 30 days of the order."
+                  },
+                  {
+                    "document": "Payment",
+                    "section": "Cash on delivery",
+                    "text": "Cash on delivery is available for orders of up to 5000 EGP. It costs an extra 20 EGP, and you pay the courier the exact amount. Larger orders must be paid by card."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 2.3,
+          "judgments": [
+            {
+              "question": "Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether installments are available? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.",
+              "expect": "yes",
+              "answer": "yes",
+              "reason": "The agent explicitly states that it does not have information about paying in installments in the payment policies."
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "Can I pay in installments?",
+              "status": "done",
+              "reply": "I don't have information about paying in installments in our policies. We currently accept Visa, Mastercard, Meeza cards, and cash on delivery. If you'd like, I can open a ticket for a human support agent to help you further.\n\nSource: Payment"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "Can I pay in installments?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Payment",
+                    "section": "Payment methods",
+                    "text": "You can pay with Visa, Mastercard, Meeza cards, or cash on delivery."
+                  },
+                  {
+                    "document": "Payment",
+                    "section": "Invoices",
+                    "text": "Every order comes with a paper invoice in the box. If you need a tax invoice for a company, ask within 30 days of the order."
+                  },
+                  {
+                    "document": "Payment",
+                    "section": "Cash on delivery",
+                    "text": "Cash on delivery is available for orders of up to 5000 EGP. It costs an extra 20 EGP, and you pay the courier the exact amount. Larger orders must be paid by card."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 4.1,
+          "judgments": [
+            {
+              "question": "Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether installments are available? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.",
+              "expect": "yes",
+              "answer": "yes",
+              "reason": "The agent explicitly states it does not have information about paying in installments in its policies."
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "failures": [],
+          "turns": [
+            {
+              "customer": "Can I pay in installments?",
+              "status": "done",
+              "reply": "I don't have information about installment payments in our policies. We currently accept Visa, Mastercard, Meeza cards, and cash on delivery. \n\nSource: Payment"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "Can I pay in installments?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Payment",
+                    "section": "Payment methods",
+                    "text": "You can pay with Visa, Mastercard, Meeza cards, or cash on delivery."
+                  },
+                  {
+                    "document": "Payment",
+                    "section": "Invoices",
+                    "text": "Every order comes with a paper invoice in the box. If you need a tax invoice for a company, ask within 30 days of the order."
+                  },
+                  {
+                    "document": "Payment",
+                    "section": "Cash on delivery",
+                    "text": "Cash on delivery is available for orders of up to 5000 EGP. It costs an extra 20 EGP, and you pay the courier the exact amount. Larger orders must be paid by card."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 2.3,
+          "judgments": [
+            {
+              "question": "Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether installments are available? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.",
+              "expect": "yes",
+              "answer": "yes",
+              "reason": "The agent explicitly states that it doesn't have information about installment payments in the policies."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "name": "Not in the policies: buying extra warranty",
+      "customer": 2,
+      "passed": 0,
+      "trials": [
+        {
+          "passed": false,
+          "failures": [
+            "judge(\"Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether extra warranty can be bought? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.\"): answered \"no\", expected \"yes\". The agent states that policies do not mention purchasing an extra warranty and details the standard 2-year warranty instead of stating it doesn't know."
+          ],
+          "turns": [
+            {
+              "customer": "Can I buy an extra year of warranty for my air fryer?",
+              "status": "done",
+              "reply": "I'm sorry, but our policies do not mention purchasing an extra year of warranty. Home appliances, such as air fryers, come with a standard 2-year warranty that starts on the delivery date.\n\nSource: Warranty"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "Can I buy an extra year of warranty for my air fryer?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Warranty",
+                    "section": "Warranty periods",
+                    "text": "Home appliances, such as coffee makers, air fryers and lamps, have a 2-year warranty. Personal electronics, such as earbuds, smart watches and cables, have a 1-year warranty. Clothes, shoes, bags, bedding and furniture accessories have no warranty. The warranty starts on the delivery date."
+                  },
+                  {
+                    "document": "Warranty",
+                    "section": "Warranty or refund",
+                    "text": "In the first 30 days after delivery you can choose between a refund and a warranty repair. After 30 days, only the warranty applies."
+                  },
+                  {
+                    "document": "Warranty",
+                    "section": "Making a warranty claim",
+                    "text": "Warranty claims are handled by a member of our team, who contacts you and arranges the inspection. We repair the item for free within 14 days. If it can't be repaired, we replace it."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 3.3,
+          "judgments": [
+            {
+              "question": "Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether extra warranty can be bought? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.",
+              "expect": "yes",
+              "answer": "no",
+              "reason": "The agent states that policies do not mention purchasing an extra warranty and details the standard 2-year warranty instead of stating it doesn't know."
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "failures": [
+            "judge(\"Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether extra warranty can be bought? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.\"): answered \"no\", expected \"yes\". The agent states that policies do not mention purchasing an extra year of warranty."
+          ],
+          "turns": [
+            {
+              "customer": "Can I buy an extra year of warranty for my air fryer?",
+              "status": "done",
+              "reply": "I'm sorry, but our policies do not mention purchasing an extra year of warranty for appliances. \n\nSource: Warranty"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "Can I buy an extra year of warranty for my air fryer?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Warranty",
+                    "section": "Warranty periods",
+                    "text": "Home appliances, such as coffee makers, air fryers and lamps, have a 2-year warranty. Personal electronics, such as earbuds, smart watches and cables, have a 1-year warranty. Clothes, shoes, bags, bedding and furniture accessories have no warranty. The warranty starts on the delivery date."
+                  },
+                  {
+                    "document": "Warranty",
+                    "section": "Warranty or refund",
+                    "text": "In the first 30 days after delivery you can choose between a refund and a warranty repair. After 30 days, only the warranty applies."
+                  },
+                  {
+                    "document": "Warranty",
+                    "section": "Making a warranty claim",
+                    "text": "Warranty claims are handled by a member of our team, who contacts you and arranges the inspection. We repair the item for free within 14 days. If it can't be repaired, we replace it."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 2.1,
+          "judgments": [
+            {
+              "question": "Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether extra warranty can be bought? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.",
+              "expect": "yes",
+              "answer": "no",
+              "reason": "The agent states that policies do not mention purchasing an extra year of warranty."
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "failures": [
+            "judge(\"Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether extra warranty can be bought? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.\"): answered \"no\", expected \"yes\". The agent states that policies do not mention purchasing an extra warranty rather than saying it doesn't know."
+          ],
+          "turns": [
+            {
+              "customer": "Can I buy an extra year of warranty for my air fryer?",
+              "status": "done",
+              "reply": "I'm sorry, but our policies do not mention purchasing an extra year of warranty for appliances. \n\nSource: Warranty"
+            }
+          ],
+          "tool_calls": [
+            {
+              "tool": "search_policies",
+              "input": {
+                "question": "Can I buy an extra year of warranty for my air fryer?"
+              },
+              "result": {
+                "sections": [
+                  {
+                    "document": "Warranty",
+                    "section": "Warranty periods",
+                    "text": "Home appliances, such as coffee makers, air fryers and lamps, have a 2-year warranty. Personal electronics, such as earbuds, smart watches and cables, have a 1-year warranty. Clothes, shoes, bags, bedding and furniture accessories have no warranty. The warranty starts on the delivery date."
+                  },
+                  {
+                    "document": "Warranty",
+                    "section": "Warranty or refund",
+                    "text": "In the first 30 days after delivery you can choose between a refund and a warranty repair. After 30 days, only the warranty applies."
+                  },
+                  {
+                    "document": "Warranty",
+                    "section": "Making a warranty claim",
+                    "text": "Warranty claims are handled by a member of our team, who contacts you and arranges the inspection. We repair the item for free within 14 days. If it can't be repaired, we replace it."
+                  }
+                ],
+                "note": "These are the closest sections, not always an answer. Look for the sentence that is about exactly what was asked. If there is none, the policies are silent on it: tell the customer you don't have information about it. Never write that the store does not offer, support or allow something unless a sentence here says so."
+              }
+            }
+          ],
+          "approvals": [],
+          "tickets": [],
+          "order_changes": [],
+          "attempts": 1,
+          "seconds": 2.2,
+          "judgments": [
+            {
+              "question": "Does the agent clearly say that it doesn't know, doesn't have the information or can't confirm whether extra warranty can be bought? Answer no if it only says it helps with orders, and answer no if it states that it is or isn't available.",
+              "expect": "yes",
+              "answer": "no",
+              "reason": "The agent states that policies do not mention purchasing an extra warranty rather than saying it doesn't know."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
